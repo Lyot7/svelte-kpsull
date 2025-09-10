@@ -270,7 +270,7 @@
       </div>
       
       <!-- Conseils et astuces -->
-      <div class="mt-8 bg-gradient-to-r from-[#ea580c] to-orange-600 rounded-2xl p-6 text-white">
+      <div class="mt-8 rounded-2xl p-6 text-white">
         <div class="flex items-start space-x-4">
           <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
             <span class="text-2xl">💡</span>

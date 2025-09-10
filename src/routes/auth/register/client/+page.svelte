@@ -21,15 +21,33 @@
   
   // Validation
   $: passwordsMatch = formData.password === formData.confirmPassword;
+  
+  // Validation de l'email avec regex
+  function isValidEmail(email: string) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+  
+  $: emailError = formData.email && !isValidEmail(formData.email) 
+    ? 'Veuillez entrer une adresse email valide' 
+    : '';
+  
   $: isValidForm = formData.firstName && 
                    formData.lastName && 
                    formData.email && 
+                   isValidEmail(formData.email) &&
                    formData.password.length >= 8 && 
                    passwordsMatch && 
                    formData.acceptTerms;
   
   // Gestion de la soumission
   async function handleSubmit() {
+    // Vérification manuelle de l'email
+    if (formData.email && !isValidEmail(formData.email)) {
+      error = 'Veuillez entrer une adresse email valide';
+      return;
+    }
+    
     if (!isValidForm) {
       error = 'Veuillez corriger les erreurs du formulaire';
       return;
@@ -148,6 +166,7 @@
           required
           icon="📧"
           autocomplete="email"
+          error={emailError}
         />
         
         <!-- Téléphone (optionnel) -->

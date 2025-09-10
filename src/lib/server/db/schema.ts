@@ -29,6 +29,15 @@ export const session = pgTable('session', {
 	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull()
 });
 
+// Table pour les tokens de réinitialisation de mot de passe
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+	token: text('token').notNull().unique(),
+	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
+});
+
 // Table pour les adresses
 export const address = pgTable('address', {
 	id: uuid('id').primaryKey().defaultRandom(),
@@ -125,7 +134,8 @@ export const userRelations = relations(user, ({ many }) => ({
 	products: many(product),
 	cartItems: many(cartItem),
 	orders: many(order),
-	createdOrderItems: many(orderItem)
+	createdOrderItems: many(orderItem),
+	passwordResetTokens: many(passwordResetTokens)
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -181,3 +191,4 @@ export type Product = typeof product.$inferSelect;
 export type CartItem = typeof cartItem.$inferSelect;
 export type Order = typeof order.$inferSelect;
 export type OrderItem = typeof orderItem.$inferSelect;
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;

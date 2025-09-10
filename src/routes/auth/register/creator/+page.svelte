@@ -32,14 +32,32 @@
   
   // Validation
   $: passwordsMatch = formData.password === formData.confirmPassword;
+  
+  // Validation de l'email avec regex
+  function isValidEmail(email: string) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+  
+  $: emailError = formData.email && !isValidEmail(formData.email) 
+    ? 'Veuillez entrer une adresse email valide' 
+    : '';
+  
   $: isValidStep1 = formData.firstName && 
                     formData.lastName && 
                     formData.email && 
+                    isValidEmail(formData.email) &&
                     formData.password.length >= 8 && 
                     passwordsMatch;
   $: isValidStep2 = formData.subscriptionType && formData.acceptTerms;
   
   function nextStep() {
+    // Vérification manuelle de l'email
+    if (formData.email && !isValidEmail(formData.email)) {
+      error = 'Veuillez entrer une adresse email valide';
+      return;
+    }
+    
     if (isValidStep1) {
       currentStep = 2;
       error = '';
@@ -194,6 +212,7 @@
             required
             icon="📧"
             autocomplete="email"
+            error={emailError}
           />
           
           <!-- Téléphone -->

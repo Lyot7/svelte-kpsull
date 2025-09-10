@@ -1,5 +1,6 @@
 <script lang="ts">
   // Composant Input réutilisable - KPSULL Design System
+  import { onMount } from 'svelte';
   
   export let type: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' = 'text';
   export let value: string | number = '';
@@ -42,6 +43,22 @@
   
   // Génération d'un ID unique si non fourni
   $: inputId = id || `input-${Math.random().toString(36).substr(2, 9)}`;
+  
+  // Désactiver la validation HTML5 native pour l'email
+  // Cela permet d'éviter les messages d'erreur du navigateur
+  // et de gérer la validation côté application
+  let inputElement: HTMLInputElement;
+  
+  onMount(() => {
+    if (type === 'email' && inputElement) {
+      // Désactiver la validation du format email par le navigateur
+      // Utiliser la propriété noValidate du formulaire parent plutôt que l'attribut
+      const form = inputElement.closest('form');
+      if (form) {
+        form.noValidate = true;
+      }
+    }
+  });
 </script>
 
 <div class="space-y-2" class:w-full={fullWidth}>
@@ -78,6 +95,7 @@
       {step}
       {pattern}
       bind:value
+      bind:this={inputElement}
       id={inputId}
       class={classes}
       on:input

@@ -8,6 +8,8 @@
   let isLogin = true;
   let loading = false;
   let error = '';
+  let emailError = '';
+  let passwordError = '';
   
   // Données du formulaire
   let email = '';
@@ -19,15 +21,38 @@
     error = '';
   }
   
+  // Validation de l'email avec regex
+  function isValidEmail(email: string) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
   // Gestion de la soumission
   async function handleSubmit() {
-    if (!email || !password) {
-      error = 'Veuillez remplir tous les champs';
-      return;
+    // Réinitialiser les erreurs
+    emailError = '';
+    passwordError = '';
+    error = '';
+    
+    // Validation des champs
+    let hasError = false;
+    
+    if (!email) {
+      emailError = 'L\'adresse email est requise';
+      hasError = true;
+    } else if (!isValidEmail(email)) {
+      emailError = 'Format d\'email invalide';
+      hasError = true;
     }
     
+    if (!password) {
+      passwordError = 'Le mot de passe est requis';
+      hasError = true;
+    }
+    
+    if (hasError) return;
+    
     loading = true;
-    error = '';
     
     try {
       if (isLogin) {
@@ -48,7 +73,25 @@
             goto('/');
           }
         } else {
-          error = result.error || 'Erreur de connexion';
+          // Afficher des messages d'erreur spécifiques
+          if (result.error === 'Email ou mot de passe incorrect') {
+            // Vérifier si l'email existe dans la base de données
+            const checkEmailResponse = await fetch(`/api/auth/check-email?email=${encodeURIComponent(email)}`, {
+              method: 'GET'
+            });
+            
+            const checkEmailResult = await checkEmailResponse.json();
+            
+            if (checkEmailResult.exists) {
+              // L'email existe, donc c'est le mot de passe qui est incorrect
+              passwordError = 'Mot de passe incorrect';
+            } else {
+              // L'email n'existe pas
+              emailError = 'Aucun compte associé à cette adresse email';
+            }
+          } else {
+            error = result.error || 'Erreur de connexion';
+          }
         }
       } else {
         // Redirection vers le choix du type de compte
@@ -126,6 +169,7 @@
           required
           icon="📧"
           autocomplete="email"
+          error={emailError}
         />
         
         <!-- Mot de passe -->
@@ -138,6 +182,7 @@
           icon="🔒"
           autocomplete={isLogin ? 'current-password' : 'new-password'}
           hint={!isLogin ? 'Minimum 8 caractères' : ''}
+          error={passwordError}
         />
         
         <!-- Bouton de soumission -->
@@ -182,15 +227,15 @@
         </div>
       </div>
       
-      <!-- Lien vers inscription créateur -->
+      <!-- Lien vers création de compte -->
       <div class="mt-6">
         <Button
           variant="secondary"
           size="lg"
-          href="/auth/creator"
+          href="/auth/register"
           fullWidth
         >
-          🎨 Je veux vendre mes créations
+          Créer un compte
         </Button>
       </div>
     </div>

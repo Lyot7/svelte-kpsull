@@ -11,10 +11,10 @@ body {
 }
 
 /* Police Asimovian pour le logo */
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+@import './lib/assets/fonts/fonts.css';
 
 .font-asimovian {
-  font-family: 'Orbitron', monospace; /* Utilisation d'Orbitron comme alternative à Asimovian */
+  font-family: 'Asimovian', sans-serif;
   font-weight: 700;
 }
 
