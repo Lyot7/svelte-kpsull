@@ -222,8 +222,9 @@
             <h3 class="font-semibold text-gray-900">Prix</h3>
             <div class="grid grid-cols-2 gap-4 max-w-md">
               <div>
-                <label class="block text-sm text-gray-600 mb-1">Prix min</label>
+                <label for="price-min" class="block text-sm text-gray-600 mb-1">Prix min</label>
                 <input
+                  id="price-min"
                   type="number"
                   min="0"
                   bind:value={activeFilters.minPrice}
@@ -231,8 +232,9 @@
                 />
               </div>
               <div>
-                <label class="block text-sm text-gray-600 mb-1">Prix max</label>
+                <label for="price-max" class="block text-sm text-gray-600 mb-1">Prix max</label>
                 <input
+                  id="price-max"
                   type="number"
                   min="0"
                   bind:value={activeFilters.maxPrice}

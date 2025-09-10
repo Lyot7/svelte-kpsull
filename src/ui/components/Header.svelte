@@ -68,7 +68,7 @@
                   <a href="/orders" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
                     Mes commandes
                   </a>
-                  <a href="/cart" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors flex items-center justify-between">
+                  <a href="/cart" class="flex px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors items-center justify-between">
                     <span>Panier</span>
                     <span class="bg-[#ea580c] text-white text-xs rounded-full px-2 py-1">0</span>
                   </a>
@@ -203,5 +203,9 @@
   <div 
     class="fixed inset-0 z-40 bg-black bg-opacity-25"
     on:click={closeMenus}
+    on:keydown={(e) => e.key === 'Escape' && closeMenus()}
+    role="button"
+    tabindex="0"
+    aria-label="Fermer le menu"
   ></div>
 {/if}
