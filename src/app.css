@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+/* Configuration thème KPSULL */
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Police Asimovian pour le logo */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+.font-asimovian {
+  font-family: 'Orbitron', monospace; /* Utilisation d'Orbitron comme alternative à Asimovian */
+  font-weight: 700;
+}
+
+/* Styles personnalisés pour respecter le design sobre et moderne */
+.rounded-default {
+  border-radius: 1rem; /* rounded-2xl par défaut */
+}
+
+/* Configuration couleur primaire dans les variables CSS */
+:root {
+  --tw-color-primary: #ea580c;
+}
