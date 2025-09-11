@@ -27,3 +27,57 @@ body {
 :root {
   --tw-color-primary: #ea580c;
 }
+
+/* Styles personnalisés pour les boutons de spin des inputs number */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Pour WebKit (Chrome, Safari, Edge) - Afficher les boutons */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 1;
+  height: 100%;
+  width: 32px;
+  cursor: pointer;
+  background: #fed7aa; /* orange-200 */
+  border-radius: 0 8px 8px 0;
+  position: relative;
+}
+
+input[type="number"]::-webkit-outer-spin-button:hover,
+input[type="number"]::-webkit-inner-spin-button:hover {
+  background: #ea580c;
+  color: white;
+}
+
+input[type="number"]::-webkit-outer-spin-button:disabled,
+input[type="number"]::-webkit-inner-spin-button:disabled {
+  background: #e5e7eb; /* gray-200 */
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Pour Firefox - Afficher les boutons */
+input[type="number"]::-moz-number-spin-box {
+  background: #fed7aa;
+  border-radius: 0 8px 8px 0;
+  opacity: 1;
+}
+
+input[type="number"]::-moz-number-spin-up,
+input[type="number"]::-moz-number-spin-down {
+  background: #fed7aa;
+  border: none;
+  cursor: pointer;
+  opacity: 1;
+  height: 50%;
+  width: 100%;
+}
+
+input[type="number"]::-moz-number-spin-up:hover,
+input[type="number"]::-moz-number-spin-down:hover {
+  background: #ea580c;
+  color: white;
+}

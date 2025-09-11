@@ -16,7 +16,7 @@
   export let fullWidth = true;
   export let id = '';
   export let name = '';
-  export let autocomplete = '';
+  export let autocomplete: string | undefined = undefined;
   export let min: string | number | undefined = undefined;
   export let max: string | number | undefined = undefined;
   export let step: string | number | undefined = undefined;
@@ -89,11 +89,11 @@
       {disabled}
       {readonly}
       {name}
-      {autocomplete}
+      autocomplete={autocomplete as any}
       {min}
       {max}
       {step}
-      {pattern}
+      pattern={pattern || undefined}
       bind:value
       bind:this={inputElement}
       id={inputId}

@@ -3,6 +3,8 @@
   import Input from '../../ui/components/Input.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
+  import { cartStore } from '../../ui/stores/cartStore';
+  import { invalidateAll } from '$app/navigation';
   
   // État du formulaire
   let isLogin = true;
@@ -66,6 +68,17 @@
         const result = await response.json();
         
         if (response.ok) {
+          // Transférer le panier local vers l'utilisateur connecté
+          try {
+            await cartStore.transferToUser();
+          } catch (cartError) {
+            console.error('Erreur lors du transfert du panier:', cartError);
+            // Ne pas bloquer la connexion si le transfert échoue
+          }
+          
+          // Recharger les données du layout (header)
+          await invalidateAll();
+          
           // Redirection selon le rôle
           if (result.user.role === 'creator') {
             goto('/creator/dashboard');
@@ -219,7 +232,7 @@
       <div class="mt-6">
         <div class="relative">
           <div class="absolute inset-0 flex items-center">
-            <div class="w-full border-t border-gray-300" />
+            <div class="w-full border-t border-gray-300"></div>
           </div>
           <div class="relative flex justify-center text-sm">
             <span class="px-2 bg-white text-gray-500">Ou</span>

@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { invalidateSession, deleteSessionTokenCookie, sessionCookieName } from '$lib/server/auth';
+import type { SimplifiedRequestEvent } from '$lib/server/auth-types';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ cookies, locals }) => {
@@ -13,14 +14,22 @@ export const POST: RequestHandler = async ({ cookies, locals }) => {
     }
     
     // Supprimer le cookie de session
-    deleteSessionTokenCookie({ cookies } as any);
+    const requestEvent: SimplifiedRequestEvent = { 
+      cookies,
+      url: new URL('http://localhost')
+    };
+    deleteSessionTokenCookie(requestEvent);
     
     return json({ success: true });
     
   } catch (error) {
     console.error('Logout error:', error);
     // Même en cas d'erreur, on supprime le cookie
-    deleteSessionTokenCookie({ cookies } as any);
+    const requestEvent: SimplifiedRequestEvent = { 
+      cookies,
+      url: new URL('http://localhost')
+    };
+    deleteSessionTokenCookie(requestEvent);
     return json({ success: true });
   }
 };

@@ -4,8 +4,8 @@
   export let minPrice: number;
   export let maxPrice: number;
   export let min: number = 0;
-  export let max: number = 1000;
-  export let step: number = 10;
+  export let max: number = 10000;
+  export let step: number = 50;
   
   let rangeMin: number;
   let rangeMax: number;

@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { authenticateUser, createSession, generateSessionToken, setSessionTokenCookie } from '$lib/server/auth';
+import type { SimplifiedRequestEvent } from '$lib/server/auth-types';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
@@ -22,7 +23,11 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
     const session = await createSession(sessionToken, user.id);
     
     // Définition du cookie de session
-    setSessionTokenCookie({ cookies } as any, sessionToken, session.expiresAt);
+    const requestEvent: SimplifiedRequestEvent = { 
+      cookies,
+      url: new URL(request.url)
+    };
+    setSessionTokenCookie(requestEvent, sessionToken, session.expiresAt);
     
     return json({ 
       success: true, 

@@ -2,6 +2,8 @@
   import Button from '../../../../ui/components/Button.svelte';
   import Input from '../../../../ui/components/Input.svelte';
   import { goto } from '$app/navigation';
+  import { cartStore } from '../../../../ui/stores/cartStore';
+  import { invalidateAll } from '$app/navigation';
   
   // État du formulaire
   let loading = false;
@@ -70,6 +72,17 @@
       
       if (response.ok) {
         success = 'Compte créé avec succès ! Connexion en cours...';
+        
+        // Transférer le panier local vers l'utilisateur connecté
+        try {
+          await cartStore.transferToUser();
+        } catch (cartError) {
+          console.error('Erreur lors du transfert du panier:', cartError);
+          // Ne pas bloquer l'inscription si le transfert échoue
+        }
+        
+        // Recharger les données du layout (header)
+        await invalidateAll();
         
         // Connexion automatique
         setTimeout(() => {

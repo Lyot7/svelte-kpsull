@@ -1,7 +1,7 @@
 /* Import de la police Asimovian */
 @font-face {
   font-family: 'Asimovian';
-  src: url('https://fonts.cdnfonts.com/s/66904/Asimovian.woff') format('woff');
+  src: url('./Asimovian.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;

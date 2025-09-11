@@ -135,6 +135,7 @@ code_style:
   - keep_lines_short: true
   - tests: add basic unit tests for core use-cases
   - docs: simple README + component docs
+  - production_ready: true # Toutes les fonctionnalités doivent persister en base de données et fonctionner réellement
 
 # --- DEVOPS / DOCKER ---
 devops:

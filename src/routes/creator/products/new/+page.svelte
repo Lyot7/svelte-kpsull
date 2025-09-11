@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import Button from '../../../../ui/components/Button.svelte';
   import Input from '../../../../ui/components/Input.svelte';
-  import Header from '../../../../ui/components/Header.svelte';
+  
+  // Props
+  export let data;
   
   // État du formulaire
   let loading = false;
   let error = '';
   let success = '';
-  let categories: any[] = [];
+  let categories = data.categories;
   
   // Données du produit
   let productData = {
@@ -26,25 +27,64 @@
   let imageInput: HTMLInputElement;
   let uploadingImage = false;
   
-  // Charger les catégories
-  onMount(async () => {
-    // Simuler le chargement des catégories
-    categories = [
-      { id: '1', name: 'Vêtements > Hauts > T-shirt', type: 'vetements' },
-      { id: '2', name: 'Vêtements > Hauts > Sweat', type: 'vetements' },
-      { id: '3', name: 'Vêtements > Bas > Pantalon', type: 'vetements' },
-      { id: '4', name: 'Accessoires > Casquette', type: 'accessoire' },
-      { id: '5', name: 'Accessoires > Sac', type: 'accessoire' },
-      { id: '6', name: 'Accessoires > Bijoux', type: 'accessoire' }
-    ];
-  });
+  // Les catégories sont chargées via data.categories du serveur
   
   // Validation
   $: isValidForm = productData.name.trim() !== '' && 
+                   productData.name.length >= 3 && 
+                   productData.name.length <= 100 &&
                    productData.description.trim() !== '' && 
-                   productData.price > 0 && 
+                   productData.description.length >= 10 &&
+                   productData.description.length <= 2000 &&
+                   productData.price >= 0.01 && 
+                   productData.price <= 9999.99 &&
                    productData.stock >= 0 && 
+                   productData.stock <= 9999 &&
                    productData.categoryId !== '';
+  
+  // Fonction pour normaliser le prix (virgule -> point)
+  function normalizePrice(value: string | number): number {
+    if (typeof value === 'string') {
+      // Remplacer les virgules par des points pour la compatibilité européenne
+      const normalizedValue = value.replace(',', '.');
+      const parsed = parseFloat(normalizedValue);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+    return value;
+  }
+  
+  // Gestion du changement de prix avec normalisation
+  function handlePriceChange(event: Event) {
+    const target = event.target as HTMLInputElement;
+    const normalizedValue = normalizePrice(target.value);
+    productData.price = normalizedValue;
+    
+    // Mettre à jour l'affichage du champ avec le format normalisé
+    if (typeof target.value === 'string' && target.value.includes(',')) {
+      target.value = target.value.replace(',', '.');
+    }
+  }
+  
+  // Gestion de la saisie en temps réel pour remplacer les virgules par des points
+  function handlePriceInput(event: Event) {
+    const target = event.target as HTMLInputElement;
+    if (target.value.includes(',')) {
+      target.value = target.value.replace(',', '.');
+    }
+  }
+  
+  // Messages d'erreur de validation
+  $: nameError = productData.name && (productData.name.length < 3 || productData.name.length > 100) 
+    ? 'Le nom doit contenir entre 3 et 100 caractères' : '';
+  
+  $: descriptionError = productData.description && (productData.description.length < 10 || productData.description.length > 2000)
+    ? 'La description doit contenir entre 10 et 2000 caractères' : '';
+  
+  $: priceError = productData.price && (productData.price < 0.01 || productData.price > 9999.99)
+    ? 'Le prix doit être entre 0,01€ et 9999,99€' : '';
+  
+  $: stockError = productData.stock && (productData.stock < 0 || productData.stock > 9999)
+    ? 'Le stock doit être entre 0 et 9999' : '';
   
   // Gestion des images
   async function handleImageUpload(event: Event) {
@@ -118,8 +158,7 @@
   <title>Ajouter un produit | KPSULL</title>
 </svelte:head>
 
-<!-- Header -->
-<Header user={{firstName: 'Jane', lastName: 'Smith', role: 'creator', email: 'jane@example.com'}} />
+<!-- Le Header est maintenant dans le layout principal -->
 
 <div class="min-h-screen bg-gray-50">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -155,7 +194,7 @@
     {/if}
     
     <!-- Formulaire -->
-    <form on:submit|preventDefault={handleSubmit} class="space-y-8">
+    <form on:submit|preventDefault={handleSubmit} class="space-y-8" novalidate>
       
       <!-- Informations de base -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
@@ -171,40 +210,52 @@
               placeholder="Ex: T-shirt artisanal en coton bio"
               bind:value={productData.name}
               required
-              hint="Nom unique et descriptif de votre création"
+              error={nameError}
+              hint="Nom unique et descriptif de votre création (3-100 caractères, lettres, chiffres, espaces, tirets et apostrophes)"
             />
           </div>
           
           <!-- Description -->
           <div class="lg:col-span-2">
-            <label class="block text-sm font-medium text-gray-900 mb-2">
+            <label for="description" class="block text-sm font-medium text-gray-900 mb-2">
               Description
               <span class="text-red-500 ml-1">*</span>
             </label>
             <textarea
+              id="description"
               bind:value={productData.description}
               placeholder="Décrivez votre création, les matériaux utilisés, les techniques..."
               rows="4"
               required
-              class="block w-full px-4 py-3 text-base border border-gray-300 rounded-2xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-transparent resize-none"
+              minlength="10"
+              maxlength="2000"
+              class="block w-full px-4 py-3 text-base border rounded-2xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-transparent resize-none {descriptionError ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-gray-300'}"
             ></textarea>
-            <p class="mt-2 text-sm text-gray-500">
-              Une description détaillée aide les clients à mieux comprendre votre produit
-            </p>
+            {#if descriptionError}
+              <p class="mt-2 text-sm text-red-600 flex items-center space-x-2">
+                <span>⚠️</span>
+                <span>{descriptionError}</span>
+              </p>
+            {:else}
+              <p class="mt-2 text-sm text-gray-500">
+                Une description détaillée aide les clients à mieux comprendre votre produit (10-2000 caractères)
+              </p>
+            {/if}
           </div>
           
           <!-- Prix -->
           <div>
             <Input
-              type="number"
+              type="text"
               label="Prix"
-              placeholder="0"
+              placeholder="0,00 ou 0.00"
               bind:value={productData.price}
-              min="0"
-              step="0.01"
               required
               icon="💰"
-              hint="Prix de vente en euros"
+              error={priceError}
+              hint="Prix de vente en euros (0,01€ à 9999,99€) - utilisez virgule ou point"
+              on:input={handlePriceInput}
+              on:change={handlePriceChange}
             />
             {#if productData.price > 0}
               <div class="mt-2 p-3 bg-gray-50 rounded-lg">
@@ -234,26 +285,37 @@
               placeholder="1"
               bind:value={productData.stock}
               min="0"
+              max="9999"
+              step="1"
               required
               icon="📦"
-              hint="Nombre d'articles disponibles"
+              error={stockError}
+              hint="Nombre d'articles disponibles (0 à 9999)"
             />
           </div>
           
           <!-- Catégorie -->
           <div class="lg:col-span-2">
-            <label class="block text-sm font-medium text-gray-900 mb-2">
+            <label for="category" class="block text-sm font-medium text-gray-900 mb-2">
               Catégorie
               <span class="text-red-500 ml-1">*</span>
             </label>
             <select
+              id="category"
               bind:value={productData.categoryId}
               required
               class="block w-full px-4 py-3 text-base border border-gray-300 rounded-2xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-transparent"
             >
               <option value="">Choisir une catégorie</option>
               {#each categories as category}
-                <option value={category.id}>{category.name}</option>
+                {#if !category.parentId}
+                  <!-- Catégorie principale -->
+                  <optgroup label={category.name}>
+                    {#each categories.filter(sub => sub.parentId === category.id) as subCategory}
+                      <option value={subCategory.id} class="pl-4">{subCategory.name}</option>
+                    {/each}
+                  </optgroup>
+                {/if}
               {/each}
             </select>
           </div>
