@@ -1,5 +1,6 @@
 <script lang="ts">
   import Button from '../../../ui/components/Button.svelte';
+  import Alert from '../../../ui/components/Alert.svelte';
   
   // Données du serveur
   export let data;
@@ -70,6 +71,22 @@
     <h1 class="text-2xl font-bold text-gray-900 mb-2">Bonjour, {creator.firstName} 👋</h1>
     <p class="text-gray-600">Voici un aperçu de votre activité sur la plateforme.</p>
   </div>
+
+  <!-- Alerte d'abonnement -->
+  {#if !data.subscriptionAccess.canPublishProducts}
+    <div class="mb-6">
+      <Alert
+        type="warning"
+        title="Abonnement requis"
+        message={data.subscriptionAccess.reason || 'Vous devez avoir un abonnement actif pour publier vos produits.'}
+      />
+      <div class="mt-4">
+        <Button variant="primary" href="/creator/subscription">
+          Gérer mon abonnement
+        </Button>
+      </div>
+    </div>
+  {/if}
   
   <!-- Statistiques -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

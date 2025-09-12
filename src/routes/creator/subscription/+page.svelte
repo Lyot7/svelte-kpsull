@@ -19,6 +19,83 @@
   let confirmMessage = '';
   let confirmTitle = '';
   
+  // État du flux d'abonnement
+  let currentStep = 1; // 1: Sélection plan, 2: Validation formulaire, 3: Paiement
+  let selectedPlan: string | null = null;
+  let subscriptionForm = {
+    firstName: data.user?.firstName || '',
+    lastName: data.user?.lastName || '',
+    email: data.user?.email || '',
+    phone: '',
+    company: '',
+    address: '',
+    city: '',
+    postalCode: '',
+    country: 'France'
+  };
+  let formErrors: Record<string, string> = {};
+  
+  // Fonctions pour gérer les étapes
+  function selectPlan(planId: string) {
+    selectedPlan = planId;
+    currentStep = 2;
+  }
+  
+  function validateForm() {
+    formErrors = {};
+    let isValid = true;
+    
+    if (!subscriptionForm.firstName.trim()) {
+      formErrors.firstName = 'Le prénom est requis';
+      isValid = false;
+    }
+    
+    if (!subscriptionForm.lastName.trim()) {
+      formErrors.lastName = 'Le nom est requis';
+      isValid = false;
+    }
+    
+    if (!subscriptionForm.email.trim()) {
+      formErrors.email = 'L\'email est requis';
+      isValid = false;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subscriptionForm.email)) {
+      formErrors.email = 'Format d\'email invalide';
+      isValid = false;
+    }
+    
+    if (!subscriptionForm.phone.trim()) {
+      formErrors.phone = 'Le téléphone est requis';
+      isValid = false;
+    }
+    
+    if (!subscriptionForm.address.trim()) {
+      formErrors.address = 'L\'adresse est requise';
+      isValid = false;
+    }
+    
+    if (!subscriptionForm.city.trim()) {
+      formErrors.city = 'La ville est requise';
+      isValid = false;
+    }
+    
+    if (!subscriptionForm.postalCode.trim()) {
+      formErrors.postalCode = 'Le code postal est requis';
+      isValid = false;
+    }
+    
+    return isValid;
+  }
+  
+  function proceedToPayment() {
+    if (validateForm()) {
+      currentStep = 3;
+    }
+  }
+  
+  function goBackToStep(step: number) {
+    currentStep = step;
+  }
+  
   // Plans d'abonnement disponibles
   const subscriptionPlans = [
     {
@@ -184,40 +261,20 @@
     }
   }
   
-  // Création d'un nouvel abonnement
+  // Création d'un nouvel abonnement - Redirection vers le checkout
   async function createSubscription(type: SubscriptionType) {
     processing = true;
     error = null;
     successMessage = null;
     
     try {
-      const response = await fetch('/api/subscriptions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ type })
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Erreur lors de la création d\'abonnement');
-      }
-      
-      const newSubscription = await response.json();
-      
-      // Mettre à jour l'abonnement localement
-      subscription = newSubscription;
-      
-      showSuccess(`Votre abonnement a été créé avec succès. Vous êtes maintenant sur le plan ${type === 'monthly' ? 'mensuel' : 'annuel'}.`);
-      
-      // Rafraîchir les données
-      invalidateAll();
+      // Rediriger vers la page de checkout Stripe
+      const plan = type === 'monthly' ? 'monthly' : 'yearly';
+      window.location.href = `/creator/subscription/checkout?plan=${plan}`;
       
     } catch (err) {
-      console.error('Erreur lors de la création de l\'abonnement:', err);
-      showError(err instanceof Error ? err.message : "Une erreur est survenue lors de la création de votre abonnement.");
-    } finally {
+      console.error('Erreur redirection checkout:', err);
+      showError('Erreur lors de la redirection vers le paiement');
       processing = false;
     }
   }
@@ -501,48 +558,288 @@
       </div>
     {:else}
       <!-- Pas d'abonnement - Afficher les options -->
+      <!-- Indicateur d'étapes -->
       <div class="mb-8">
-        <h2 class="text-2xl font-bold text-gray-900 mb-4">Choisissez votre plan</h2>
-        <p class="text-gray-600">Sélectionnez le plan qui correspond le mieux à vos besoins</p>
+        <div class="flex items-center justify-center space-x-4">
+          <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium {currentStep >= 1 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-600'}">
+              1
+            </div>
+            <span class="ml-2 text-sm font-medium {currentStep >= 1 ? 'text-primary' : 'text-gray-500'}">Plan</span>
+          </div>
+          <div class="w-16 h-0.5 {currentStep >= 2 ? 'bg-primary' : 'bg-gray-200'}"></div>
+          <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium {currentStep >= 2 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-600'}">
+              2
+            </div>
+            <span class="ml-2 text-sm font-medium {currentStep >= 2 ? 'text-primary' : 'text-gray-500'}">Validation</span>
+          </div>
+          <div class="w-16 h-0.5 {currentStep >= 3 ? 'bg-primary' : 'bg-gray-200'}"></div>
+          <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium {currentStep >= 3 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-600'}">
+              3
+            </div>
+            <span class="ml-2 text-sm font-medium {currentStep >= 3 ? 'text-primary' : 'text-gray-500'}">Paiement</span>
+          </div>
+        </div>
       </div>
-      
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-        {#each subscriptionPlans as plan}
-          <div class="bg-white rounded-2xl shadow-sm border {plan.recommended ? 'border-[#ea580c]' : 'border-gray-200'} p-6 relative">
-            {#if plan.recommended}
-              <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-[#ea580c] text-white text-xs font-bold px-4 py-1 rounded-full">
-                Recommandé
+
+      <!-- Étape 1: Sélection du plan -->
+      {#if currentStep === 1}
+        <div class="mb-8">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Choisissez votre plan</h2>
+          <p class="text-gray-600">Sélectionnez le plan qui correspond le mieux à vos besoins</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+          {#each subscriptionPlans as plan}
+            <div class="bg-white rounded-2xl shadow-sm border {plan.recommended ? 'border-[#ea580c]' : 'border-gray-200'} p-6 relative">
+              {#if plan.recommended}
+                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-[#ea580c] text-white text-xs font-bold px-4 py-1 rounded-full">
+                  Recommandé
+                </div>
+              {/if}
+              
+              <h3 class="text-xl font-bold text-gray-900 mb-2">{plan.title}</h3>
+              <div class="mb-4">
+                <span class="text-3xl font-bold text-gray-900">{formatCurrency(plan.price)}</span>
+                <span class="text-gray-500">{plan.period}</span>
               </div>
-            {/if}
-            
-            <h3 class="text-xl font-bold text-gray-900 mb-2">{plan.title}</h3>
-            <div class="mb-4">
-              <span class="text-3xl font-bold text-gray-900">{formatCurrency(plan.price)}</span>
-              <span class="text-gray-500">{plan.period}</span>
+              
+              <ul class="mb-6 space-y-3">
+                {#each plan.features as feature}
+                  <li class="flex items-start">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-500 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="text-gray-600">{feature}</span>
+                  </li>
+                {/each}
+              </ul>
+              
+              <Button 
+                variant={plan.recommended ? "primary" : "ghost"} 
+                fullWidth 
+                on:click={() => selectPlan(plan.id)}
+                disabled={processing}
+              >
+                Choisir ce plan
+              </Button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+
+      <!-- Étape 2: Formulaire de validation -->
+      {#if currentStep === 2}
+        <div class="mb-8">
+          <div class="flex items-center mb-6">
+            <button 
+              on:click={() => goBackToStep(1)}
+              class="mr-4 p-2 text-gray-500 hover:text-gray-700"
+              aria-label="Retour à l'étape précédente"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+            </button>
+            <h2 class="text-2xl font-bold text-gray-900">Validez vos informations</h2>
+          </div>
+          
+          <div class="bg-white rounded-2xl shadow-lg p-6">
+            <form on:submit|preventDefault={proceedToPayment} class="space-y-6">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label for="firstName" class="block text-sm font-medium text-gray-700 mb-2">Prénom *</label>
+                  <input
+                    id="firstName"
+                    type="text"
+                    bind:value={subscriptionForm.firstName}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    class:border-red-500={formErrors.firstName}
+                  />
+                  {#if formErrors.firstName}
+                    <p class="mt-1 text-sm text-red-600">{formErrors.firstName}</p>
+                  {/if}
+                </div>
+                
+                <div>
+                  <label for="lastName" class="block text-sm font-medium text-gray-700 mb-2">Nom *</label>
+                  <input
+                    id="lastName"
+                    type="text"
+                    bind:value={subscriptionForm.lastName}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    class:border-red-500={formErrors.lastName}
+                  />
+                  {#if formErrors.lastName}
+                    <p class="mt-1 text-sm text-red-600">{formErrors.lastName}</p>
+                  {/if}
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                  <input
+                    id="email"
+                    type="email"
+                    bind:value={subscriptionForm.email}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    class:border-red-500={formErrors.email}
+                  />
+                  {#if formErrors.email}
+                    <p class="mt-1 text-sm text-red-600">{formErrors.email}</p>
+                  {/if}
+                </div>
+                
+                <div>
+                  <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Téléphone *</label>
+                  <input
+                    id="phone"
+                    type="tel"
+                    bind:value={subscriptionForm.phone}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    class:border-red-500={formErrors.phone}
+                  />
+                  {#if formErrors.phone}
+                    <p class="mt-1 text-sm text-red-600">{formErrors.phone}</p>
+                  {/if}
+                </div>
+              </div>
+              
+              <div>
+                <label for="company" class="block text-sm font-medium text-gray-700 mb-2">Entreprise</label>
+                <input
+                  id="company"
+                  type="text"
+                  bind:value={subscriptionForm.company}
+                  class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                />
+              </div>
+              
+              <div>
+                <label for="address" class="block text-sm font-medium text-gray-700 mb-2">Adresse *</label>
+                <input
+                  id="address"
+                  type="text"
+                  bind:value={subscriptionForm.address}
+                  class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                  class:border-red-500={formErrors.address}
+                />
+                {#if formErrors.address}
+                  <p class="mt-1 text-sm text-red-600">{formErrors.address}</p>
+                {/if}
+              </div>
+              
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                  <label for="city" class="block text-sm font-medium text-gray-700 mb-2">Ville *</label>
+                  <input
+                    id="city"
+                    type="text"
+                    bind:value={subscriptionForm.city}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    class:border-red-500={formErrors.city}
+                  />
+                  {#if formErrors.city}
+                    <p class="mt-1 text-sm text-red-600">{formErrors.city}</p>
+                  {/if}
+                </div>
+                
+                <div>
+                  <label for="postalCode" class="block text-sm font-medium text-gray-700 mb-2">Code postal *</label>
+                  <input
+                    id="postalCode"
+                    type="text"
+                    bind:value={subscriptionForm.postalCode}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    class:border-red-500={formErrors.postalCode}
+                  />
+                  {#if formErrors.postalCode}
+                    <p class="mt-1 text-sm text-red-600">{formErrors.postalCode}</p>
+                  {/if}
+                </div>
+                
+                <div>
+                  <label for="country" class="block text-sm font-medium text-gray-700 mb-2">Pays</label>
+                  <select
+                    id="country"
+                    bind:value={subscriptionForm.country}
+                    class="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    <option value="France">France</option>
+                    <option value="Belgique">Belgique</option>
+                    <option value="Suisse">Suisse</option>
+                    <option value="Canada">Canada</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="flex justify-end space-x-4">
+                <Button 
+                  type="button"
+                  variant="ghost" 
+                  on:click={() => goBackToStep(1)}
+                >
+                  Retour
+                </Button>
+                <Button 
+                  type="submit"
+                  variant="primary"
+                >
+                  Continuer vers le paiement
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      {/if}
+
+      <!-- Étape 3: Paiement -->
+      {#if currentStep === 3}
+        <div class="mb-8">
+          <div class="flex items-center mb-6">
+            <button 
+              on:click={() => goBackToStep(2)}
+              class="mr-4 p-2 text-gray-500 hover:text-gray-700"
+              aria-label="Retour à l'étape précédente"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+            </button>
+            <h2 class="text-2xl font-bold text-gray-900">Finalisez votre abonnement</h2>
+          </div>
+          
+          <div class="bg-white rounded-2xl shadow-lg p-6">
+            <div class="text-center mb-6">
+              <h3 class="text-xl font-bold text-gray-900 mb-2">
+                Plan {selectedPlan === 'monthly' ? 'Mensuel' : 'Annuel'}
+              </h3>
+              <div class="mb-4">
+                <span class="text-4xl font-bold text-primary">
+                  {formatCurrency(selectedPlan === 'monthly' ? SUBSCRIPTION_PRICES.monthly : SUBSCRIPTION_PRICES.annual)}
+                </span>
+                <span class="text-gray-600 ml-2">
+                  /{selectedPlan === 'monthly' ? 'mois' : 'an'}
+                </span>
+              </div>
             </div>
             
-            <ul class="mb-6 space-y-3">
-              {#each plan.features as feature}
-                <li class="flex items-start">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-500 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span class="text-gray-600">{feature}</span>
-                </li>
-              {/each}
-            </ul>
-            
-            <Button 
-              variant={plan.recommended ? "primary" : "ghost"} 
-              fullWidth 
-              on:click={() => createSubscription(plan.id as SubscriptionType)}
-              disabled={processing}
-            >
-              Choisir ce plan
-            </Button>
+            <div class="text-center">
+              <Button 
+                variant="primary"
+                fullWidth
+                on:click={() => createSubscription(selectedPlan as SubscriptionType)}
+                disabled={processing}
+              >
+                {processing ? 'Redirection...' : 'Procéder au paiement'}
+              </Button>
+            </div>
           </div>
-        {/each}
-      </div>
+        </div>
+      {/if}
     {/if}
   </div>
 </div>

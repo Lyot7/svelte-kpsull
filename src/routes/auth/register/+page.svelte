@@ -12,8 +12,8 @@
     <!-- Logo KPSULL -->
     <div class="flex justify-center">
       <a href="/" class="flex items-center space-x-3">
-        <div class="w-12 h-12 bg-[#ea580c] rounded-2xl flex items-center justify-center">
-          <span class="text-white font-bold text-xl">K</span>
+        <div class="w-12 h-12 flex items-center justify-center">
+          <img src="/svelte-logo.svg" alt="Logo KPSULL" class="w-full h-full" />
         </div>
         <span class="font-asimovian text-2xl font-bold text-gray-900">KPSULL</span>
       </a>

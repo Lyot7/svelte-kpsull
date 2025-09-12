@@ -9,5 +9,6 @@ export default defineConfig({
 	},
 	server: {
 		sourcemapIgnoreList: false
-	}
+	},
+	assetsInclude: ['**/*.ttf', '**/*.woff', '**/*.woff2']
 });

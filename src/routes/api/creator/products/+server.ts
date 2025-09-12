@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { product } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
+import { checkCreatorSubscription, requireActiveSubscription } from '$lib/utils/subscription-access';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const session = locals.session;
@@ -14,6 +15,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (locals.user.role !== 'creator') {
     return json({ error: 'Accès refusé' }, { status: 403 });
   }
+
+  // Vérifier l'abonnement du créateur
+  const access = await checkCreatorSubscription(locals.user.id);
   
   try {
     const data = await request.json();
@@ -53,6 +57,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       return json({ error: 'Un produit avec ce nom existe déjà' }, { status: 400 });
     }
     
+    // Déterminer si le produit peut être actif
+    const canPublish = access.canPublishProducts;
+    const productIsActive = canPublish ? (isActive !== false) : false;
+    
     // Créer le produit
     const [newProduct] = await db.insert(product).values({
       creatorId: locals.user.id,
@@ -62,7 +70,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       price: price.toString(),
       images: images || [],
       stock: stock,
-      isActive: isActive !== false,
+      isActive: productIsActive,
       slug
     }).returning({
       id: product.id,
@@ -75,7 +83,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       createdAt: product.createdAt
     });
     
-    return json(newProduct, { status: 201 });
+    return json({
+      ...newProduct,
+      subscriptionInfo: {
+        canPublish: canPublish,
+        subscriptionStatus: access.subscriptionStatus,
+        message: canPublish ? null : 'Produit créé mais non publié. Un abonnement actif est requis pour publier vos produits.'
+      }
+    }, { status: 201 });
     
   } catch (error) {
     console.error('Erreur lors de la création du produit:', error);

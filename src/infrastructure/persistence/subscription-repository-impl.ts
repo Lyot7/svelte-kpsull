@@ -1,14 +1,24 @@
 import { db } from '../../lib/server/db';
-import { eq, lt, desc } from 'drizzle-orm';
+import { eq, lt, desc, and } from 'drizzle-orm';
 import type { SubscriptionRepository } from '../../domain/repositories/subscription-repository';
 import type { Subscription, CreateSubscriptionData, SubscriptionType, SubscriptionStatus } from '../../domain/entities/subscription';
-import { subscriptions } from '../../lib/server/db/schema';
+import { subscription as subscriptionTable } from '../../lib/server/db/schema';
+import type { InferSelectModel } from 'drizzle-orm';
 import { SubscriptionEntity } from '../../domain/entities/subscription';
 
 /**
  * Implémentation de SubscriptionRepository utilisant Drizzle ORM
  */
 export class SubscriptionRepositoryImpl implements SubscriptionRepository {
+  /**
+   * Convertit les données de la base de données vers le type Subscription
+   */
+  private convertToSubscription(data: InferSelectModel<typeof subscriptionTable>): Subscription {
+    return {
+      ...data,
+      price: Number(data.price)
+    } as Subscription;
+  }
   /**
    * Crée un nouvel abonnement
    */
@@ -17,16 +27,16 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
     const subscriptionData = SubscriptionEntity.create(data);
     
     // Insérer dans la base de données
-    const [result] = await db.insert(subscriptions).values({
+    const [result] = await db.insert(subscriptionTable).values({
       userId: subscriptionData.userId,
       type: subscriptionData.type,
       status: subscriptionData.status,
       startDate: subscriptionData.startDate,
       endDate: subscriptionData.endDate,
-      price: subscriptionData.price,
+      price: subscriptionData.price.toString(),
       stripeSubscriptionId: subscriptionData.stripeSubscriptionId,
       createdAt: new Date()
-    }).returning({ id: subscriptions.id });
+    }).returning({ id: subscriptionTable.id });
     
     return result.id;
   }
@@ -36,15 +46,15 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
    */
   async findById(id: string): Promise<Subscription | null> {
     const result = await db.select()
-      .from(subscriptions)
-      .where(eq(subscriptions.id, id))
+      .from(subscriptionTable)
+      .where(eq(subscriptionTable.id, id))
       .limit(1);
     
     if (result.length === 0) {
       return null;
     }
     
-    return result[0] as Subscription;
+    return this.convertToSubscription(result[0]);
   }
   
   /**
@@ -52,60 +62,72 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
    */
   async findByUser(userId: string): Promise<Subscription | null> {
     const result = await db.select()
-      .from(subscriptions)
-      .where(eq(subscriptions.userId, userId))
-      .orderBy(desc(subscriptions.createdAt))
+      .from(subscriptionTable)
+      .where(eq(subscriptionTable.userId, userId))
+      .orderBy(desc(subscriptionTable.createdAt))
       .limit(1);
     
     if (result.length === 0) {
       return null;
     }
     
-    return result[0] as Subscription;
+    return this.convertToSubscription(result[0]);
   }
   
   /**
    * Met à jour un abonnement
    */
   async update(id: string, data: Partial<Subscription>): Promise<void> {
-    await db.update(subscriptions)
-      .set(data)
-      .where(eq(subscriptions.id, id));
+    const updateData: Record<string, unknown> = {};
+    
+    // Copier les propriétés en convertissant le prix si nécessaire
+    if (data.userId !== undefined) updateData.userId = data.userId;
+    if (data.type !== undefined) updateData.type = data.type;
+    if (data.status !== undefined) updateData.status = data.status;
+    if (data.startDate !== undefined) updateData.startDate = data.startDate;
+    if (data.endDate !== undefined) updateData.endDate = data.endDate;
+    if (data.price !== undefined) updateData.price = data.price.toString();
+    if (data.stripeSubscriptionId !== undefined) updateData.stripeSubscriptionId = data.stripeSubscriptionId;
+    if (data.createdAt !== undefined) updateData.createdAt = data.createdAt;
+    
+    await db.update(subscriptionTable)
+      .set(updateData)
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
    * Supprime un abonnement
    */
   async delete(id: string): Promise<void> {
-    await db.delete(subscriptions)
-      .where(eq(subscriptions.id, id));
+    await db.delete(subscriptionTable)
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
    * Active un abonnement
    */
   async activate(id: string): Promise<void> {
-    await db.update(subscriptions)
+    await db.update(subscriptionTable)
       .set({ status: 'active' })
-      .where(eq(subscriptions.id, id));
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
    * Désactive un abonnement
    */
   async deactivate(id: string): Promise<void> {
-    await db.update(subscriptions)
+    await db.update(subscriptionTable)
       .set({ status: 'inactive' })
-      .where(eq(subscriptions.id, id));
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
    * Marque un abonnement comme expiré
    */
   async expire(id: string): Promise<void> {
-    await db.update(subscriptions)
+    await db.update(subscriptionTable)
       .set({ status: 'expired' })
-      .where(eq(subscriptions.id, id));
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
@@ -124,12 +146,12 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
     subscriptionEntity.renew();
     
     // Mettre à jour l'abonnement
-    await db.update(subscriptions)
+    await db.update(subscriptionTable)
       .set({ 
         status: 'active',
         endDate: subscription.endDate
       })
-      .where(eq(subscriptions.id, id));
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
@@ -137,11 +159,11 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
    */
   async findByStatus(status: SubscriptionStatus): Promise<Subscription[]> {
     const result = await db.select()
-      .from(subscriptions)
-      .where(eq(subscriptions.status, status))
-      .orderBy(desc(subscriptions.createdAt));
+      .from(subscriptionTable)
+      .where(eq(subscriptionTable.status, status))
+      .orderBy(desc(subscriptionTable.createdAt));
     
-    return result as Subscription[];
+    return result.map(item => this.convertToSubscription(item));
   }
   
   /**
@@ -149,11 +171,11 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
    */
   async findByType(type: SubscriptionType): Promise<Subscription[]> {
     const result = await db.select()
-      .from(subscriptions)
-      .where(eq(subscriptions.type, type))
-      .orderBy(desc(subscriptions.createdAt));
+      .from(subscriptionTable)
+      .where(eq(subscriptionTable.type, type))
+      .orderBy(desc(subscriptionTable.createdAt));
     
-    return result as Subscription[];
+    return result.map(item => this.convertToSubscription(item));
   }
   
   /**
@@ -165,14 +187,16 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
     expiryDate.setDate(now.getDate() + days);
     
     const result = await db.select()
-      .from(subscriptions)
+      .from(subscriptionTable)
       .where(
-        eq(subscriptions.status, 'active'),
-        lt(subscriptions.endDate, expiryDate)
+        and(
+          eq(subscriptionTable.status, 'active'),
+          lt(subscriptionTable.endDate, expiryDate)
+        )
       )
-      .orderBy(subscriptions.endDate);
+      .orderBy(subscriptionTable.endDate);
     
-    return result as Subscription[];
+    return result.map(item => this.convertToSubscription(item));
   }
   
   /**
@@ -182,23 +206,25 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
     const now = new Date();
     
     const result = await db.select()
-      .from(subscriptions)
+      .from(subscriptionTable)
       .where(
-        eq(subscriptions.status, 'active'),
-        lt(subscriptions.endDate, now)
+        and(
+          eq(subscriptionTable.status, 'active'),
+          lt(subscriptionTable.endDate, now)
+        )
       )
-      .orderBy(desc(subscriptions.endDate));
+      .orderBy(desc(subscriptionTable.endDate));
     
-    return result as Subscription[];
+    return result.map(item => this.convertToSubscription(item));
   }
   
   /**
    * Met à jour l'ID d'abonnement Stripe
    */
   async updateStripeSubscriptionId(id: string, stripeSubscriptionId: string): Promise<void> {
-    await db.update(subscriptions)
+    await db.update(subscriptionTable)
       .set({ stripeSubscriptionId })
-      .where(eq(subscriptions.id, id));
+      .where(eq(subscriptionTable.id, id));
   }
   
   /**
@@ -206,14 +232,14 @@ export class SubscriptionRepositoryImpl implements SubscriptionRepository {
    */
   async findByStripeSubscriptionId(stripeSubscriptionId: string): Promise<Subscription | null> {
     const result = await db.select()
-      .from(subscriptions)
-      .where(eq(subscriptions.stripeSubscriptionId, stripeSubscriptionId))
+      .from(subscriptionTable)
+      .where(eq(subscriptionTable.stripeSubscriptionId, stripeSubscriptionId))
       .limit(1);
     
     if (result.length === 0) {
       return null;
     }
     
-    return result[0] as Subscription;
+    return this.convertToSubscription(result[0]);
   }
 }

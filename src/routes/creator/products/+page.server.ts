@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { product, category, orderItem } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
+import { checkCreatorSubscription } from '$lib/utils/subscription-access';
 
 export const load = (async ({ locals }) => {
   const session = locals.session;
@@ -14,6 +15,9 @@ export const load = (async ({ locals }) => {
   if (locals.user?.role !== 'creator') {
     throw redirect(302, '/');
   }
+
+  // Vérifier l'abonnement du créateur
+  const access = await checkCreatorSubscription(locals.user.id);
   
   // Récupérer les produits du créateur
   const products = await db.select({
@@ -34,7 +38,16 @@ export const load = (async ({ locals }) => {
   .orderBy(product.createdAt);
   
   // Récupérer les catégories pour les afficher
-  const categories = await db.select().from(category);
+  const categories = await db.select().from(category).orderBy(sql`
+    CASE 
+      WHEN ${category.slug} = 'vetements' THEN 1
+      WHEN ${category.slug} = 'chaussures' THEN 2
+      WHEN ${category.slug} = 'accessoires' THEN 3
+      ELSE 4
+    END,
+    ${category.parentId} IS NULL DESC,
+    ${category.name}
+  `);
   
   // Créer un mapping des catégories pour afficher les noms complets
   const categoryMap = categories.reduce((map, cat) => {
@@ -105,6 +118,7 @@ export const load = (async ({ locals }) => {
       lastName: locals.user?.lastName,
       email: locals.user?.email,
       role: locals.user?.role,
+      avatar: locals.user?.avatar,
       isEmailVerified: locals.user?.isEmailVerified
     },
     products: enrichedProducts,
@@ -112,6 +126,13 @@ export const load = (async ({ locals }) => {
     stats: {
       productsCount,
       ordersCount
+    },
+    subscriptionAccess: {
+      canCreateProducts: access.canCreateProducts,
+      canPublishProducts: access.canPublishProducts,
+      subscriptionStatus: access.subscriptionStatus,
+      subscriptionEndDate: access.subscriptionEndDate,
+      reason: access.reason
     }
   };
 }) satisfies PageServerLoad;

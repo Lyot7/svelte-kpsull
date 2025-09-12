@@ -6,6 +6,12 @@ declare global {
 			user: import('$lib/server/auth').SessionValidationResult['user'];
 			session: import('$lib/server/auth').SessionValidationResult['session']
 		}
+		
+		// Variables d'environnement publiques
+		interface PublicEnv {
+			PUBLIC_STRIPE_PUBLISHABLE_KEY: string;
+			PUBLIC_DOMAIN: string;
+		}
 	} // interface Error {}
 	// interface Locals {}
 } // interface PageData {}

@@ -1,17 +1,16 @@
 <script lang="ts">
   import Button from '../../../../ui/components/Button.svelte';
   import Input from '../../../../ui/components/Input.svelte';
-  import { goto } from '$app/navigation';
-  import { cartStore } from '../../../../ui/stores/cartStore';
-  import { invalidateAll } from '$app/navigation';
+  import PhoneInput from '../../../../ui/components/PhoneInput.svelte';
+  import { formValidators } from '$lib/utils/validation';
+  import { AuthHelpers, LoadingHelpers, createFormState, MessageHelpers } from '$lib/utils/form-helpers';
+  import type { RegisterFormData } from '$lib/types/shared';
   
   // État du formulaire
-  let loading = false;
-  let error = '';
-  let success = '';
+  let formState = createFormState();
   
   // Données du formulaire client
-  let formData = {
+  let formData: RegisterFormData = {
     firstName: '',
     lastName: '',
     email: '',
@@ -21,81 +20,33 @@
     acceptTerms: false
   };
   
-  // Validation
-  $: passwordsMatch = formData.password === formData.confirmPassword;
-  
-  // Validation de l'email avec regex
-  function isValidEmail(email: string) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
-  
-  $: emailError = formData.email && !isValidEmail(formData.email) 
-    ? 'Veuillez entrer une adresse email valide' 
-    : '';
-  
-  $: isValidForm = formData.firstName && 
-                   formData.lastName && 
-                   formData.email && 
-                   isValidEmail(formData.email) &&
-                   formData.password.length >= 8 && 
-                   passwordsMatch && 
-                   formData.acceptTerms;
+  // Validation réactive
+  $: validation = formValidators.auth.register(formData);
+  $: isValidForm = validation.isValid;
   
   // Gestion de la soumission
   async function handleSubmit() {
-    // Vérification manuelle de l'email
-    if (formData.email && !isValidEmail(formData.email)) {
-      error = 'Veuillez entrer une adresse email valide';
-      return;
-    }
-    
     if (!isValidForm) {
-      error = 'Veuillez corriger les erreurs du formulaire';
+      MessageHelpers.showError('Veuillez corriger les erreurs du formulaire', (msg) => formState.error = msg);
       return;
     }
     
-    loading = true;
-    error = '';
-    
-    try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          role: 'client'
-        })
-      });
-      
-      const result = await response.json();
-      
-      if (response.ok) {
-        success = 'Compte créé avec succès ! Connexion en cours...';
+    // Inscription avec gestion du loading
+    await LoadingHelpers.withLoading(
+      (loading) => { formState.loading = loading; },
+      async () => {
+        const success = await AuthHelpers.handleRegister(
+          { ...formData, role: 'client' },
+          (error) => {
+            MessageHelpers.showError(error, (msg) => formState.error = msg);
+          }
+        );
         
-        // Transférer le panier local vers l'utilisateur connecté
-        try {
-          await cartStore.transferToUser();
-        } catch (cartError) {
-          console.error('Erreur lors du transfert du panier:', cartError);
-          // Ne pas bloquer l'inscription si le transfert échoue
+        if (success) {
+          MessageHelpers.showSuccess('Compte créé avec succès ! Redirection vers l\'accueil...', (msg) => formState.success = msg);
         }
-        
-        // Recharger les données du layout (header)
-        await invalidateAll();
-        
-        // Connexion automatique
-        setTimeout(() => {
-          goto('/');
-        }, 2000);
-      } else {
-        error = result.error || 'Erreur lors de la création du compte';
       }
-    } catch (err) {
-      error = 'Erreur de connexion au serveur';
-    } finally {
-      loading = false;
-    }
+    );
   }
 </script>
 
@@ -108,8 +59,8 @@
     <!-- Logo et titre -->
     <div class="flex justify-center">
       <a href="/" class="flex items-center space-x-3">
-        <div class="w-12 h-12 bg-[#ea580c] rounded-2xl flex items-center justify-center">
-          <span class="text-white font-bold text-xl">K</span>
+        <div class="w-12 h-12 flex items-center justify-center">
+          <img src="/svelte-logo.svg" alt="Logo KPSULL" class="w-full h-full" />
         </div>
         <span class="font-asimovian text-2xl font-bold text-gray-900">KPSULL</span>
       </a>
@@ -128,20 +79,20 @@
     <div class="bg-white py-8 px-4 shadow-lg sm:rounded-2xl sm:px-10">
       
       <!-- Messages -->
-      {#if error}
+      {#if formState.error}
         <div class="mb-6 bg-red-50 border border-red-200 rounded-2xl p-4">
           <div class="flex">
             <span class="text-red-500 mr-2">⚠️</span>
-            <p class="text-sm text-red-800">{error}</p>
+            <p class="text-sm text-red-800">{formState.error}</p>
           </div>
         </div>
       {/if}
       
-      {#if success}
+      {#if formState.success}
         <div class="mb-6 bg-green-50 border border-green-200 rounded-2xl p-4">
           <div class="flex">
             <span class="text-green-500 mr-2">✅</span>
-            <p class="text-sm text-green-800">{success}</p>
+            <p class="text-sm text-green-800">{formState.success}</p>
           </div>
         </div>
       {/if}
@@ -158,6 +109,7 @@
             required
             icon="👤"
             autocomplete="given-name"
+            error={validation.errors.firstName}
           />
           
           <Input
@@ -167,6 +119,7 @@
             bind:value={formData.lastName}
             required
             autocomplete="family-name"
+            error={validation.errors.lastName}
           />
         </div>
         
@@ -179,18 +132,15 @@
           required
           icon="📧"
           autocomplete="email"
-          error={emailError}
+          error={validation.errors.email}
         />
         
         <!-- Téléphone (optionnel) -->
-        <Input
-          type="tel"
+        <PhoneInput
           label="Téléphone (optionnel)"
           placeholder="06 12 34 56 78"
           bind:value={formData.phone}
-          icon="📱"
-          autocomplete="tel"
-          hint="Pour les notifications de livraison"
+          error={validation.errors.phone}
         />
         
         <!-- Mot de passe -->
@@ -214,8 +164,8 @@
           bind:value={formData.confirmPassword}
           required
           autocomplete="new-password"
-          error={formData.confirmPassword && !passwordsMatch ? 'Les mots de passe ne correspondent pas' : ''}
-          success={formData.confirmPassword && passwordsMatch ? 'Les mots de passe correspondent' : ''}
+          error={validation.errors.confirmPassword}
+          success={formData.confirmPassword && !validation.errors.confirmPassword ? 'Les mots de passe correspondent' : ''}
         />
         
         <!-- Conditions d'utilisation -->
@@ -244,11 +194,11 @@
           type="submit"
           variant="primary"
           size="lg"
-          {loading}
+          loading={formState.loading}
           disabled={!isValidForm}
           fullWidth
         >
-          {#if loading}
+          {#if formState.loading}
             Création du compte...
           {:else}
             Créer mon compte client

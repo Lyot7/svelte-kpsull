@@ -22,8 +22,8 @@ export interface CreateSubscriptionData {
 
 // Prix des abonnements selon les spécifications
 export const SUBSCRIPTION_PRICES: Record<SubscriptionType, number> = {
-  monthly: 100.00,
-  annual: 1000.00
+  monthly: 99.99,
+  annual: 999.99
 };
 
 // Méthodes métier pour l'entité Subscription

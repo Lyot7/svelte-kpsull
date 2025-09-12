@@ -1,3 +1,5 @@
+import daisyui from 'daisyui';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./src/**/*.{html,js,svelte,ts}'],
@@ -11,11 +13,14 @@ export default {
       },
       fontFamily: {
         'asimovian': ['Asimovian', 'sans-serif'], // Police pour le logo
+      },
+      fontSize: {
+        'asimovian': ['2rem', { lineHeight: '2.5rem', fontWeight: '700' }], // Taille spécifique pour le logo
       }
     }
   },
   plugins: [
-    require('daisyui')
+    daisyui
   ],
   daisyui: {
     themes: [

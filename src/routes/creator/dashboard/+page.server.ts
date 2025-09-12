@@ -4,6 +4,7 @@ import { db } from '$lib/server/db';
 import { user, order, orderItem, product } from '$lib/server/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
+import { checkCreatorSubscription } from '$lib/utils/subscription-access';
 
 export const load = (async ({ locals }) => {
   const session = locals.session;
@@ -15,6 +16,9 @@ export const load = (async ({ locals }) => {
   if (locals.user?.role !== 'creator') {
     throw redirect(302, '/');
   }
+
+  // Vérifier l'abonnement du créateur
+  const access = await checkCreatorSubscription(locals.user.id);
   
   // Récupérer les informations complètes du créateur
   const creatorProfile = await db.select({
@@ -88,6 +92,13 @@ export const load = (async ({ locals }) => {
       ordersCount,
       // Vous pouvez ajouter d'autres statistiques ici
     },
-    recentOrders
+    recentOrders,
+    subscriptionAccess: {
+      canCreateProducts: access.canCreateProducts,
+      canPublishProducts: access.canPublishProducts,
+      subscriptionStatus: access.subscriptionStatus,
+      subscriptionEndDate: access.subscriptionEndDate,
+      reason: access.reason
+    }
   };
 }) satisfies PageServerLoad;

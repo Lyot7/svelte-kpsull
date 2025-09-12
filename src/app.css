@@ -14,8 +14,24 @@ body {
 @import './lib/assets/fonts/fonts.css';
 
 .font-asimovian {
-  font-family: 'Asimovian', sans-serif;
+  font-family: 'Asimovian', 'Arial', sans-serif;
   font-weight: 700;
+  font-display: swap;
+  letter-spacing: 0.025em;
+}
+
+/* Debug: Vérifier si la police se charge */
+.font-asimovian::before {
+  content: '';
+  display: none;
+}
+
+/* Fallback amélioré pour la police Asimovian */
+@supports not (font-family: 'Asimovian') {
+  .font-asimovian {
+    font-family: 'Arial Black', 'Arial', sans-serif;
+    font-weight: 900;
+  }
 }
 
 /* Styles personnalisés pour respecter le design sobre et moderne */

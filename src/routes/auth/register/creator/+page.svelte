@@ -94,12 +94,10 @@
       const result = await response.json();
       
       if (response.ok) {
-        success = 'Compte créé avec succès ! Redirection vers le paiement...';
+        success = 'Compte créé avec succès ! Redirection vers le tableau de bord...';
         
-        // Redirection vers le paiement de l'abonnement
-        setTimeout(() => {
-          goto(`/creator/subscription/checkout?type=${formData.subscriptionType}`);
-        }, 2000);
+        // La redirection sera gérée par form-helpers.ts
+        // Pas besoin de setTimeout ici
       } else {
         error = result.error || 'Erreur lors de la création du compte';
       }
@@ -120,8 +118,8 @@
     <!-- Logo et titre -->
     <div class="flex justify-center">
       <a href="/" class="flex items-center space-x-3">
-        <div class="w-12 h-12 bg-[#ea580c] rounded-2xl flex items-center justify-center">
-          <span class="text-white font-bold text-xl">K</span>
+        <div class="w-12 h-12 flex items-center justify-center">
+          <img src="/svelte-logo.svg" alt="Logo KPSULL" class="w-full h-full" />
         </div>
         <span class="font-asimovian text-2xl font-bold text-gray-900">KPSULL</span>
       </a>

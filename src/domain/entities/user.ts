@@ -52,7 +52,7 @@ export class UserEntity {
     return this.isClient && this.user.isEmailVerified;
   }
 
-  static create(data: CreateUserData): Omit<User, 'id' | 'createdAt' | 'updatedAt' | 'isEmailVerified'> {
+  static create(data: CreateUserData): Omit<User, 'id' | 'createdAt' | 'updatedAt'> {
     return {
       email: data.email,
       role: data.role,

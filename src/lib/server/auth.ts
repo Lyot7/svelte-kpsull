@@ -66,12 +66,13 @@ export async function validateSessionToken(token: string) {
 	const [result] = await db
 		.select({
 			// Données utilisateur adaptées au schéma KPSULL
-			user: { 
+			user: {
 				id: table.user.id, 
 				email: table.user.email,
 				role: table.user.role,
 				firstName: table.user.firstName,
 				lastName: table.user.lastName,
+				avatar: table.user.avatar,
 				isEmailVerified: table.user.isEmailVerified
 			},
 			session: table.session

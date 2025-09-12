@@ -1,6 +1,7 @@
+import 'dotenv/config';
 import { db } from './index.js';
-import { category, user, product, order, orderItem, address, subscription } from './schema.js';
-import { createHash } from 'crypto';
+import { category, user, product, order, orderItem, address, subscription as subscriptionTable } from './schema.js';
+import { hashPassword } from '../auth';
 
 export async function seedDatabase() {
   console.log('🌱 Seeding database...');
@@ -136,7 +137,7 @@ export async function seedDatabase() {
     console.log('✅ Sous-catégories Accessoires créées');
 
     // Créer des utilisateurs de test
-    const passwordHash = createHash('sha256').update('password123').digest('base64');
+    const passwordHash = await hashPassword('password123');
 
     const creators = await db.insert(user).values([
       {
@@ -1087,7 +1088,7 @@ export async function seedDatabase() {
     console.log('✅ Articles de commande créés');
 
     // Créer des abonnements pour les créateurs
-    await db.insert(subscription).values([
+    await db.insert(subscriptionTable).values([
       {
         userId: creators[0].id,
         type: 'monthly',
@@ -1095,7 +1096,10 @@ export async function seedDatabase() {
         startDate: new Date(),
         endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 jours
         price: '100.00',
-        stripeSubscriptionId: 'sub_test_123456789'
+        stripeSubscriptionId: 'sub_test_123456789',
+        stripeCustomerId: 'cus_test_123456789',
+        createdAt: new Date(),
+        updatedAt: new Date()
       },
       {
         userId: creators[1].id,
@@ -1104,7 +1108,10 @@ export async function seedDatabase() {
         startDate: new Date(),
         endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 365 jours
         price: '1000.00',
-        stripeSubscriptionId: 'sub_test_987654321'
+        stripeSubscriptionId: 'sub_test_987654321',
+        stripeCustomerId: 'cus_test_987654321',
+        createdAt: new Date(),
+        updatedAt: new Date()
       },
       {
         userId: creators[2].id,
@@ -1113,7 +1120,10 @@ export async function seedDatabase() {
         startDate: new Date(),
         endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 jours
         price: '100.00',
-        stripeSubscriptionId: 'sub_test_456789123'
+        stripeSubscriptionId: 'sub_test_456789123',
+        stripeCustomerId: 'cus_test_456789123',
+        createdAt: new Date(),
+        updatedAt: new Date()
       }
     ]);
 
@@ -1135,7 +1145,7 @@ export async function resetDatabase() {
     await db.delete(orderItem);
     await db.delete(order);
     await db.delete(product);
-    await db.delete(subscription);
+    await db.delete(subscriptionTable);
     await db.delete(address);
     await db.delete(user);
     await db.delete(category);

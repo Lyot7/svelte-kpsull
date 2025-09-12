@@ -40,7 +40,14 @@ export const load = (async ({ locals }) => {
       .select()
       .from(category)
       .where(sql`${category.parentId} IS NULL`)
-      .orderBy(category.name);
+      .orderBy(sql`
+        CASE 
+          WHEN ${category.slug} = 'vetements' THEN 1
+          WHEN ${category.slug} = 'chaussures' THEN 2
+          WHEN ${category.slug} = 'accessoires' THEN 3
+          ELSE 4
+        END
+      `);
 
     // Récupérer les sous-catégories
     const subCategories = await db

@@ -132,10 +132,15 @@
       });
       
       if (response.ok) {
-        success = 'Produit créé avec succès !';
+        const result = await response.json();
+        if (result.subscriptionInfo && !result.subscriptionInfo.canPublish) {
+          success = result.subscriptionInfo.message || 'Produit créé mais non publié. Un abonnement actif est requis pour publier vos produits.';
+        } else {
+          success = 'Produit créé et publié avec succès !';
+        }
         setTimeout(() => {
           goto('/creator/products');
-        }, 2000);
+        }, 3000);
       } else {
         const result = await response.json();
         error = result.error || 'Erreur lors de la création du produit';

@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, text, timestamp, varchar, decimal, boolean, pgEnum, uuid } from 'drizzle-orm/pg-core';
+import { pgTable, integer, text, timestamp, varchar, decimal, boolean, pgEnum, uuid } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 // Enums
@@ -18,6 +18,7 @@ export const user = pgTable('user', {
 	firstName: varchar('first_name', { length: 100 }).notNull(),
 	lastName: varchar('last_name', { length: 100 }).notNull(),
 	phone: varchar('phone', { length: 20 }),
+	avatar: text('avatar'), // URL de l'avatar du créateur
 	isEmailVerified: boolean('is_email_verified').notNull().default(false),
 	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
@@ -60,7 +61,9 @@ export const subscription = pgTable('subscription', {
 	endDate: timestamp('end_date', { withTimezone: true, mode: 'date' }).notNull(),
 	price: decimal('price', { precision: 10, scale: 2 }).notNull(), // 100.00 ou 1000.00
 	stripeSubscriptionId: varchar('stripe_subscription_id', { length: 255 }),
-	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
+	stripeCustomerId: varchar('stripe_customer_id', { length: 255 }),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
 });
 
 // Table pour les catégories de produits
@@ -68,7 +71,7 @@ export const category = pgTable('category', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	name: varchar('name', { length: 100 }).notNull(),
 	type: categoryTypeEnum('type').notNull(),
-	parentId: uuid('parent_id').references(() => category.id), // Pour les sous-catégories
+	parentId: uuid('parent_id'), // Pour les sous-catégories
 	slug: varchar('slug', { length: 100 }).notNull().unique(),
 	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
 });
