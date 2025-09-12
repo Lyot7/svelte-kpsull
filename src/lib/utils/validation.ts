@@ -122,6 +122,7 @@ export const formValidators = {
       email: string;
       password: string;
       confirmPassword: string;
+      phone?: string;
       acceptTerms: boolean;
     }): ValidationResult => {
       const errors: ValidationErrors = {};
@@ -140,6 +141,12 @@ export const formValidators = {
       
       const confirmPasswordError = validators.passwordsMatch(data.password, data.confirmPassword);
       if (confirmPasswordError) errors.confirmPassword = confirmPasswordError;
+      
+      // Validation du téléphone (optionnel pour les clients, requis pour les créateurs)
+      if (data.phone) {
+        const phoneError = validators.phone(data.phone);
+        if (phoneError) errors.phone = phoneError;
+      }
       
       if (!data.acceptTerms) {
         errors.acceptTerms = 'Vous devez accepter les conditions d\'utilisation';
@@ -232,6 +239,46 @@ export const formValidators = {
       
       const postalCodeError = validators.postalCode(data.postalCode);
       if (postalCodeError) errors.postalCode = postalCodeError;
+      
+      return {
+        isValid: Object.keys(errors).length === 0,
+        errors
+      };
+    },
+
+    registerCreator: (data: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      password: string;
+      confirmPassword: string;
+      phone: string;
+      acceptTerms: boolean;
+    }): ValidationResult => {
+      const errors: ValidationErrors = {};
+      
+      const firstNameError = validators.required(data.firstName, 'Le prénom');
+      if (firstNameError) errors.firstName = firstNameError;
+      
+      const lastNameError = validators.required(data.lastName, 'Le nom');
+      if (lastNameError) errors.lastName = lastNameError;
+      
+      const emailError = validators.email(data.email);
+      if (emailError) errors.email = emailError;
+      
+      const passwordError = validators.password(data.password);
+      if (passwordError) errors.password = passwordError;
+      
+      const confirmPasswordError = validators.passwordsMatch(data.password, data.confirmPassword);
+      if (confirmPasswordError) errors.confirmPassword = confirmPasswordError;
+      
+      // Validation du téléphone (obligatoire pour les créateurs)
+      const phoneError = validators.required(data.phone, 'Le numéro de téléphone') || validators.phone(data.phone);
+      if (phoneError) errors.phone = phoneError;
+      
+      if (!data.acceptTerms) {
+        errors.acceptTerms = 'Vous devez accepter les conditions d\'utilisation';
+      }
       
       return {
         isValid: Object.keys(errors).length === 0,

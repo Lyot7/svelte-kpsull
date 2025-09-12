@@ -148,6 +148,7 @@ export async function seedDatabase() {
         firstName: 'Marie',
         lastName: 'Dubois',
         phone: '+33123456789',
+        avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face',
         isEmailVerified: true
       },
       {
@@ -158,6 +159,7 @@ export async function seedDatabase() {
         firstName: 'Pierre',
         lastName: 'Martin',
         phone: '+33123456790',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
         isEmailVerified: true
       },
       {
@@ -168,6 +170,7 @@ export async function seedDatabase() {
         firstName: 'Sophie',
         lastName: 'Leroy',
         phone: '+33123456791',
+        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face',
         isEmailVerified: true
       },
       {
@@ -200,6 +203,7 @@ export async function seedDatabase() {
       firstName: 'Jean',
       lastName: 'Martin',
       phone: '+33987654321',
+      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
       isEmailVerified: true
     }).returning({ id: user.id });
 

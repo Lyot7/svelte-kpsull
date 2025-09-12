@@ -1,13 +1,15 @@
 <script lang="ts">
   import Button from '../../../../ui/components/Button.svelte';
   import Input from '../../../../ui/components/Input.svelte';
+  import PhoneInput from '../../../../ui/components/PhoneInput.svelte';
+  import { formValidators } from '$lib/utils/validation';
   import { goto } from '$app/navigation';
   
   // État du formulaire
   let loading = false;
   let error = '';
   let success = '';
-  let currentStep = 1; // 1: Infos, 2: Abonnement
+  let currentStep = 1; // 1: Infos, 2: Abonnement + Paiement
   
   // Données du formulaire créateur
   let formData = {
@@ -22,43 +24,18 @@
   };
   
   // Prix des abonnements
-  const subscriptionPrices = {
-    monthly: 100,
-    annual: 1000
-  };
+  import { SUBSCRIPTION_PRICES, formatPrice } from '$lib/utils/domain';
   
   // Calcul des économies
-  $: annualSavings = (subscriptionPrices.monthly * 12) - subscriptionPrices.annual;
+  $: annualSavings = (SUBSCRIPTION_PRICES.monthly * 12) - SUBSCRIPTION_PRICES.annual;
   
-  // Validation
-  $: passwordsMatch = formData.password === formData.confirmPassword;
-  
-  // Validation de l'email avec regex
-  function isValidEmail(email: string) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
-  
-  $: emailError = formData.email && !isValidEmail(formData.email) 
-    ? 'Veuillez entrer une adresse email valide' 
-    : '';
-  
-  $: isValidStep1 = formData.firstName && 
-                    formData.lastName && 
-                    formData.email && 
-                    isValidEmail(formData.email) &&
-                    formData.password.length >= 8 && 
-                    passwordsMatch;
+  // Validation réactive
+  $: validation = formValidators.auth.register(formData);
+  $: isValidStep1 = validation.isValid;
   $: isValidStep2 = formData.subscriptionType && formData.acceptTerms;
   
   function nextStep() {
-    // Vérification manuelle de l'email
-    if (formData.email && !isValidEmail(formData.email)) {
-      error = 'Veuillez entrer une adresse email valide';
-      return;
-    }
-    
-    if (isValidStep1) {
+    if (currentStep === 1 && isValidStep1) {
       currentStep = 2;
       error = '';
     } else {
@@ -67,12 +44,14 @@
   }
   
   function prevStep() {
-    currentStep = 1;
-    error = '';
+    if (currentStep > 1) {
+      currentStep = currentStep - 1;
+      error = '';
+    }
   }
   
-  // Gestion de la soumission
-  async function handleSubmit() {
+  // Gestion de la soumission du paiement
+  async function handlePayment() {
     if (!isValidStep2) {
       error = 'Veuillez choisir un abonnement et accepter les conditions';
       return;
@@ -82,7 +61,8 @@
     error = '';
     
     try {
-      const response = await fetch('/api/auth/register', {
+      // Créer le compte d'abord
+      const registerResponse = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -91,15 +71,48 @@
         })
       });
       
-      const result = await response.json();
+      const registerResult = await registerResponse.json();
       
-      if (response.ok) {
-        success = 'Compte créé avec succès ! Redirection vers le tableau de bord...';
-        
-        // La redirection sera gérée par form-helpers.ts
-        // Pas besoin de setTimeout ici
+      if (!registerResponse.ok) {
+        error = registerResult.error || 'Erreur lors de la création du compte';
+        return;
+      }
+      
+      // Se connecter automatiquement après la création du compte
+      const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
+      });
+      
+      if (!loginResponse.ok) {
+        const loginResult = await loginResponse.json();
+        error = loginResult.error || 'Erreur lors de la connexion';
+        return;
+      }
+      
+      // Créer la session de paiement Stripe
+      const paymentResponse = await fetch('/api/creator/subscription/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subscriptionType: formData.subscriptionType,
+          userEmail: formData.email,
+          userId: registerResult.userId,
+          userRole: 'creator'
+        })
+      });
+      
+      const paymentResult = await paymentResponse.json();
+      
+      if (paymentResponse.ok && paymentResult.url) {
+        // Rediriger vers Stripe Checkout
+        window.location.href = paymentResult.url;
       } else {
-        error = result.error || 'Erreur lors de la création du compte';
+        error = paymentResult.error || 'Erreur lors de la création du paiement';
       }
     } catch (err) {
       error = 'Erreur de connexion au serveur';
@@ -148,7 +161,7 @@
         <div class="w-8 h-8 rounded-full {currentStep >= 2 ? 'bg-[#ea580c] text-white' : 'bg-gray-200 text-gray-600'} flex items-center justify-center text-sm font-medium">
           2
         </div>
-        <span class="text-sm {currentStep >= 2 ? 'text-[#ea580c]' : 'text-gray-500'}">Abonnement</span>
+        <span class="text-sm {currentStep >= 2 ? 'text-[#ea580c]' : 'text-gray-500'}">Abonnement & Paiement</span>
       </div>
     </div>
   </div>
@@ -189,6 +202,7 @@
               required
               icon="👤"
               autocomplete="given-name"
+              error={validation.errors.firstName}
             />
             
             <Input
@@ -198,6 +212,7 @@
               bind:value={formData.lastName}
               required
               autocomplete="family-name"
+              error={validation.errors.lastName}
             />
           </div>
           
@@ -210,19 +225,16 @@
             required
             icon="📧"
             autocomplete="email"
-            error={emailError}
+            error={validation.errors.email}
           />
           
           <!-- Téléphone -->
-          <Input
-            type="tel"
+          <PhoneInput
             label="Téléphone"
             placeholder="06 12 34 56 78"
             bind:value={formData.phone}
             required
-            icon="📱"
-            autocomplete="tel"
-            hint="Nécessaire pour la gestion des commandes"
+            error={validation.errors.phone}
           />
           
           <!-- Mot de passe -->
@@ -235,7 +247,7 @@
             icon="🔒"
             autocomplete="new-password"
             hint="Minimum 8 caractères"
-            error={formData.password && formData.password.length < 8 ? 'Le mot de passe doit contenir au moins 8 caractères' : ''}
+            error={validation.errors.password}
           />
           
           <!-- Confirmation mot de passe -->
@@ -246,8 +258,7 @@
             bind:value={formData.confirmPassword}
             required
             autocomplete="new-password"
-            error={formData.confirmPassword && !passwordsMatch ? 'Les mots de passe ne correspondent pas' : ''}
-            success={formData.confirmPassword && passwordsMatch ? 'Les mots de passe correspondent' : ''}
+            error={validation.errors.confirmPassword}
           />
           
           <!-- Bouton suivant -->
@@ -264,7 +275,7 @@
         
       {:else if currentStep === 2}
         <!-- Étape 2: Choix de l'abonnement -->
-        <form class="space-y-6" on:submit|preventDefault={handleSubmit}>
+        <form class="space-y-6" on:submit|preventDefault={handlePayment}>
           
           <div class="text-center mb-6">
             <h3 class="text-lg font-semibold text-gray-900 mb-2">Choisissez votre abonnement</h3>
@@ -295,7 +306,7 @@
                   <p class="text-sm text-gray-600 mt-1 ml-7">Facturation mensuelle</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-lg font-bold text-gray-900">100€</p>
+                  <p class="text-lg font-bold text-gray-900">{formatPrice(SUBSCRIPTION_PRICES.monthly)}</p>
                   <p class="text-sm text-gray-500">par mois</p>
                 </div>
               </div>
@@ -330,7 +341,7 @@
                   <p class="text-sm text-gray-600 mt-1 ml-7">2 mois gratuits</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-lg font-bold text-gray-900">1000€</p>
+                  <p class="text-lg font-bold text-gray-900">{formatPrice(SUBSCRIPTION_PRICES.annual)}</p>
                   <p class="text-sm text-gray-500">par an</p>
                   <p class="text-xs text-green-600">≈ 83€/mois</p>
                 </div>

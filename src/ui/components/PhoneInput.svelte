@@ -159,7 +159,7 @@
         bind:this={inputElement}
         id="phone-input"
         type="tel"
-        class="w-full pl-24 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed {error ? 'border-red-500' : ''}"
+        class="w-full pl-30 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed {error ? 'border-red-500' : ''}"
         placeholder={placeholder}
         value={phoneNumber}
         on:input={handlePhoneInput}

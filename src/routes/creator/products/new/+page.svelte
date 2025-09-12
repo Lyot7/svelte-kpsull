@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import Button from '../../../../ui/components/Button.svelte';
   import Input from '../../../../ui/components/Input.svelte';
+  import ImageWithFallback from '../../../../ui/components/ImageWithFallback.svelte';
   
   // Props
   export let data;
@@ -94,23 +95,53 @@
     if (!files || files.length === 0) return;
     
     uploadingImage = true;
+    error = '';
     
     try {
-      // Simuler l'upload d'image
+      // Uploader chaque image vers le serveur
       for (const file of files) {
-        // TODO: Vraie logique d'upload vers un service de stockage
-        const fakeUrl = URL.createObjectURL(file);
-        productData.images = [...productData.images, fakeUrl];
+        const formData = new FormData();
+        formData.append('image', file);
+        
+        const response = await fetch('/api/upload/image', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Erreur lors de l\'upload');
+        }
+        
+        const result = await response.json();
+        productData.images = [...productData.images, result.imageUrl];
       }
     } catch (err) {
-      error = 'Erreur lors du téléchargement de l\'image';
+      error = err instanceof Error ? err.message : 'Erreur lors du téléchargement de l\'image';
     } finally {
       uploadingImage = false;
+      // Réinitialiser l'input file
+      if (input) input.value = '';
     }
   }
   
-  function removeImage(index: number) {
+  async function removeImage(index: number) {
+    const imageToRemove = productData.images[index];
+    
+    // Supprimer l'image de la liste
     productData.images = productData.images.filter((_, i) => i !== index);
+    
+    // Supprimer le fichier du serveur
+    try {
+      await fetch('/api/upload/image/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl: imageToRemove })
+      });
+    } catch (err) {
+      console.error('Erreur lors de la suppression du fichier:', err);
+      // Ne pas bloquer l'interface si la suppression échoue
+    }
   }
   
   // Soumission du formulaire
@@ -357,7 +388,7 @@
                 Cliquez pour sélectionner ou glissez-déposez vos images
               </p>
               <p class="text-sm text-gray-500 mt-2">
-                PNG, JPG, WEBP jusqu'à 10MB par image
+                JPEG, PNG, GIF, WEBP, SVG, BMP jusqu'à 10MB par image
               </p>
             </div>
           </button>
@@ -368,10 +399,12 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {#each productData.images as image, index}
               <div class="relative group">
-                <img
+                <ImageWithFallback
                   src={image}
                   alt="Aperçu {index + 1}"
-                  class="w-full h-32 object-cover rounded-xl border border-gray-200"
+                  className="w-full h-32 object-cover rounded-xl border border-gray-200"
+                  fallbackText="Erreur"
+                  fallbackIconSize="h-8 w-8"
                 />
                 <button
                   type="button"

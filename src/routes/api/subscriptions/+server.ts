@@ -3,11 +3,10 @@ import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { subscription } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { auth } from '$lib/server/auth';
-
+import { SUBSCRIPTION_PRICES } from '$lib/utils/domain';
 // GET /api/subscriptions - Récupérer l'abonnement de l'utilisateur connecté
-export const GET: RequestHandler = async ({ request, locals }) => {
-  const session = await locals.auth.validate();
+export const GET: RequestHandler = async ({ locals }) => {
+  const session = locals.session;
   
   if (!session) {
     return json({ error: 'Non autorisé' }, { status: 401 });
@@ -15,15 +14,15 @@ export const GET: RequestHandler = async ({ request, locals }) => {
   
   try {
     // Vérifier que l'utilisateur est un créateur
-    if (session.user.role !== 'creator') {
+    if (locals.user?.role !== 'creator') {
       return json({ error: 'Seuls les créateurs peuvent avoir des abonnements' }, { status: 403 });
     }
     
     // Récupérer l'abonnement actuel
     const userSubscription = await db.select()
       .from(subscription)
-      .where(eq(subscription.userId, session.user.userId))
-      .orderBy(subscription.createdAt, 'desc')
+      .where(eq(subscription.userId, locals.user?.id || ''))
+      .orderBy(subscription.createdAt)
       .limit(1);
     
     if (userSubscription.length === 0) {
@@ -39,7 +38,7 @@ export const GET: RequestHandler = async ({ request, locals }) => {
 
 // POST /api/subscriptions - Créer un nouvel abonnement
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const session = await locals.auth.validate();
+  const session = locals.session;
   
   if (!session) {
     return json({ error: 'Non autorisé' }, { status: 401 });
@@ -47,7 +46,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   
   try {
     // Vérifier que l'utilisateur est un créateur
-    if (session.user.role !== 'creator') {
+    if (locals.user?.role !== 'creator') {
       return json({ error: 'Seuls les créateurs peuvent avoir des abonnements' }, { status: 403 });
     }
     
@@ -61,10 +60,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     // Vérifier si l'utilisateur a déjà un abonnement actif
     const existingSubscription = await db.select()
       .from(subscription)
-      .where(
-        eq(subscription.userId, session.user.userId),
-        eq(subscription.status, 'active')
-      )
+      .where(eq(subscription.userId, locals.user?.id || ''))
       .limit(1);
     
     if (existingSubscription.length > 0) {
@@ -72,7 +68,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     
     // Déterminer le prix en fonction du type
-    const price = subscriptionData.type === 'monthly' ? 100.00 : 1000.00;
+    const price = SUBSCRIPTION_PRICES[subscriptionData.type as keyof typeof SUBSCRIPTION_PRICES];
     
     // Calculer les dates
     const startDate = new Date();
@@ -85,12 +81,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     
     // Créer l'abonnement
     const [newSubscription] = await db.insert(subscription).values({
-      userId: session.user.userId,
+      userId: locals.user?.id || '',
       type: subscriptionData.type,
       status: 'active',
+      isActive: true,
+      isCancelled: false,
       startDate,
       endDate,
-      price,
+      price: price.toString(),
       stripeSubscriptionId: subscriptionData.stripeSubscriptionId,
       createdAt: new Date()
     }).returning();

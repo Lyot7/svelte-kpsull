@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async ({ request, cookies }) => {
   try {
     const data = await request.json();
-    const { firstName, lastName, email, password, phone, role, subscriptionType } = data;
+    const { firstName, lastName, email, password, phone, role } = data;
     
     // Validation des champs obligatoires
     if (!firstName || !lastName || !email || !password || !role) {
@@ -40,9 +40,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
       if (!phone) {
         return json({ error: 'Le numéro de téléphone est obligatoire pour les créateurs' }, { status: 400 });
       }
-      if (!subscriptionType || !['monthly', 'annual'].includes(subscriptionType)) {
-        return json({ error: 'Type d\'abonnement invalide' }, { status: 400 });
-      }
+      // Le type d'abonnement sera géré lors du paiement
     }
     
     // Créer l'utilisateur
@@ -62,8 +60,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
         success: true, 
         userId,
         message: 'Compte créateur créé avec succès. Veuillez procéder au paiement de votre abonnement.',
-        requiresPayment: true,
-        subscriptionType
+        requiresPayment: true
       });
     }
     

@@ -4,6 +4,7 @@
   import Badge from '../../../ui/components/Badge.svelte';
   import Modal from '../../../ui/components/Modal.svelte';
   import Alert from '../../../ui/components/Alert.svelte';
+  import ImageWithFallback from '../../../ui/components/ImageWithFallback.svelte';
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
   
@@ -43,6 +44,7 @@
       currency: 'EUR'
     }).format(amount);
   }
+  
   
   // Formatage date
   function formatDate(date: Date): string {
@@ -355,19 +357,13 @@
                   <div class="flex items-center space-x-4">
                     <!-- Image du produit -->
                     <div class="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border border-gray-200">
-                      {#if product.images && product.images.length > 0}
-                        <img 
-                          src={product.images[0]} 
-                          alt={product.name}
-                          class="w-full h-full object-cover"
-                        />
-                      {:else}
-                        <div class="w-full h-full flex items-center justify-center text-gray-400">
-                          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                        </div>
-                      {/if}
+                      <ImageWithFallback
+                        src={product.images && product.images.length > 0 ? product.images[0] : null}
+                        alt={product.name}
+                        fallbackText=""
+                        fallbackIconSize="h-8 w-8"
+                        showFallbackIcon={true}
+                      />
                     </div>
                     
                     <!-- Informations du produit -->
@@ -385,23 +381,6 @@
                         </svg>
                         <span>Créé le {formatDate(product.createdAt)}</span>
                       </div>
-                    </div>
-                    
-                    <!-- Avatar du créateur -->
-                    <div class="w-8 h-8 bg-gray-100 rounded-full overflow-hidden flex-shrink-0 border border-gray-200">
-                      {#if data.user.avatar}
-                        <img 
-                          src={data.user.avatar} 
-                          alt="Avatar de {data.user.firstName} {data.user.lastName}"
-                          class="w-full h-full object-cover"
-                        />
-                      {:else}
-                        <div class="w-full h-full flex items-center justify-center text-gray-400 bg-gradient-to-br from-[#ea580c] to-orange-600">
-                          <span class="text-white text-xs font-medium">
-                            {data.user.firstName?.[0]}{data.user.lastName?.[0]}
-                          </span>
-                        </div>
-                      {/if}
                     </div>
                   </div>
                 </div>

@@ -21,6 +21,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       phone: user.phone,
       role: user.role,
       isEmailVerified: user.isEmailVerified,
+      avatar: user.avatar,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt
     })
@@ -51,7 +52,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     const updateData = await request.json();
     
     // Vérifier les champs autorisés
-    const allowedFields = ['firstName', 'lastName', 'phone'];
+    const allowedFields = ['firstName', 'lastName', 'phone', 'avatar'];
     const filteredData: Record<string, any> = {};
     
     Object.keys(updateData).forEach(key => {
@@ -75,6 +76,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
         phone: user.phone,
         role: user.role,
         isEmailVerified: user.isEmailVerified,
+        avatar: user.avatar,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt
       });

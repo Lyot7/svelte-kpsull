@@ -50,7 +50,8 @@ export const load = (async ({ locals, fetch }) => {
           lastName: locals.user.lastName,
           email: locals.user.email,
           role: locals.user.role,
-          isEmailVerified: locals.user.isEmailVerified
+          isEmailVerified: locals.user.isEmailVerified,
+          avatar: locals.user.avatar
         },
         stats: {
           productsCount: Number(productsCount[0].count) || 0,
@@ -67,7 +68,8 @@ export const load = (async ({ locals, fetch }) => {
         lastName: locals.user.lastName,
         email: locals.user.email,
         role: locals.user.role,
-        isEmailVerified: locals.user.isEmailVerified
+        isEmailVerified: locals.user.isEmailVerified,
+        avatar: locals.user.avatar
       },
       stats: null
     };

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from './Button.svelte';
   import Badge from './Badge.svelte';
+  import ImageWithFallback from './ImageWithFallback.svelte';
   import { cartStore } from '../stores/cartStore';
   
   // Types basés sur notre entité Product
@@ -30,9 +31,6 @@
     currency: 'EUR'
   }).format(typeof product.price === 'string' ? parseFloat(product.price) : product.price);
   
-  // Image principale
-  $: primaryImage = product.images && product.images.length > 0 ? product.images[0] : '/placeholder-product.jpg';
-  
   // État du produit
   $: isAvailable = product.isActive && product.stock > 0;
   $: stockStatus = product.stock === 0 ? 'Rupture de stock' : product.stock <= 5 ? `Plus que ${product.stock} en stock` : '';
@@ -53,7 +51,7 @@
       name: product.name,
       price: price,
       stock: product.stock,
-      images: product.images
+      images: product.images || []
     });
   }
 </script>
@@ -62,11 +60,12 @@
   <!-- Image du produit -->
   <div class="relative aspect-square overflow-hidden bg-gray-100">
     <a href="/product/{product.slug}" class="block w-full h-full">
-      <img 
-        src={primaryImage} 
+      <ImageWithFallback
+        src={product.images && product.images.length > 0 ? product.images[0] : null}
         alt={product.name}
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-        loading="lazy"
+        className="group-hover:scale-105 transition-transform duration-200"
+        fallbackText="Image non disponible"
+        fallbackIconSize="h-12 w-12"
       />
     </a>
     

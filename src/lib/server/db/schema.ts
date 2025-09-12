@@ -57,6 +57,8 @@ export const subscription = pgTable('subscription', {
 	userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
 	type: subscriptionTypeEnum('type').notNull(),
 	status: subscriptionStatusEnum('status').notNull().default('active'),
+	isActive: boolean('is_active').notNull().default(true),
+	isCancelled: boolean('is_cancelled').notNull().default(false),
 	startDate: timestamp('start_date', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 	endDate: timestamp('end_date', { withTimezone: true, mode: 'date' }).notNull(),
 	price: decimal('price', { precision: 10, scale: 2 }).notNull(), // 100.00 ou 1000.00

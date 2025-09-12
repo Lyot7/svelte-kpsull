@@ -372,16 +372,6 @@
         
         <!-- Contenu principal (à droite) -->
         <div class="lg:w-3/4">
-          
-          <!-- Bouton effacer les filtres -->
-          {#if activeFilters.category || activeFilters.subCategory || activeFilters.search || activeFilters.minPrice > 0 || activeFilters.maxPrice < 9999}
-            <div class="mb-6">
-              <Button variant="ghost" size="sm" on:click={clearFilters}>
-                Effacer les filtres
-              </Button>
-            </div>
-          {/if}
-          
           <!-- Grille des produits -->
           {#if loading}
             <div class="text-center py-12">

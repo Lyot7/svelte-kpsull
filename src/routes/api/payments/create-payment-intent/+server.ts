@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { stripe, formatAmountForStripe } from '$lib/server/stripe';
-import { validateSession } from '$lib/server/auth';
+import { validateSessionToken } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { cartItem, order, orderItem, product } from '$lib/server/db/schema';
 import { eq, and } from 'drizzle-orm';
@@ -9,8 +9,8 @@ import { eq, and } from 'drizzle-orm';
 export const POST: RequestHandler = async ({ request, locals }) => {
   try {
     // Vérifier l'authentification
-    const sessionValidation = await validateSession(locals);
-    if (!sessionValidation.user) {
+    const session = locals.session;
+    if (!session || !locals.user) {
       return error(401, { message: 'Non authentifié' });
     }
 

@@ -10,13 +10,20 @@
   // État de la page
   let user: User = {
     ...data.user,
-    phone: data.user.phone || undefined
+    phone: data.user.phone || undefined,
+    avatar: data.user.avatar || undefined,
+    updatedAt: data.user.updatedAt || new Date()
   };
   let loading = false;
   let savingProfile = false;
   let savingPassword = false;
+  let uploadingAvatar = false;
   let error: string | null = null;
   let successMessage: string | null = null;
+  
+  // Gestion de l'avatar
+  let avatarFile: File | null = null;
+  let avatarPreview: string | null = null;
   
   // Formulaire
   let formData = {
@@ -198,6 +205,99 @@
     }
   }
   
+  // Gestion de l'avatar
+  function handleAvatarChange(event: Event) {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0];
+    
+    if (file) {
+      // Vérifier la taille du fichier (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        showError('Le fichier est trop volumineux. Taille maximale : 5MB');
+        return;
+      }
+      
+      // Vérifier le type de fichier
+      if (!file.type.startsWith('image/')) {
+        showError('Veuillez sélectionner un fichier image');
+        return;
+      }
+      
+      avatarFile = file;
+      
+      // Créer un aperçu
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        avatarPreview = e.target?.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+  
+  async function uploadAvatar() {
+    if (!avatarFile) return;
+    
+    uploadingAvatar = true;
+    error = null;
+    successMessage = null;
+    
+    try {
+      // Convertir le fichier en base64
+      const reader = new FileReader();
+      const base64Promise = new Promise<string>((resolve) => {
+        reader.onload = (e) => resolve(e.target?.result as string);
+        reader.readAsDataURL(avatarFile!);
+      });
+      
+      const base64 = await base64Promise;
+      
+      const response = await fetch('/api/user/profile', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          avatar: base64
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erreur lors de la mise à jour de la photo de profil');
+      }
+      
+      const updatedUser = await response.json();
+      
+      // Mettre à jour l'utilisateur localement
+      user = updatedUser;
+      
+      showSuccess("Votre photo de profil a été mise à jour avec succès.");
+      
+      // Rafraîchir les données et forcer le rechargement du header
+      await invalidateAll();
+      
+      // Forcer le rechargement de la page pour mettre à jour le header
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+      
+      // Réinitialiser les variables d'avatar
+      avatarFile = null;
+      avatarPreview = null;
+      
+    } catch (err) {
+      console.error('Erreur lors de la mise à jour de la photo de profil:', err);
+      showError(err instanceof Error ? err.message : "Une erreur est survenue lors de la mise à jour de votre photo de profil.");
+    } finally {
+      uploadingAvatar = false;
+    }
+  }
+  
+  function removeAvatar() {
+    avatarFile = null;
+    avatarPreview = null;
+  }
+  
   // Formater la date
   function formatDate(date: Date): string {
     return new Intl.DateTimeFormat('fr-FR', {
@@ -259,6 +359,86 @@
       
       <!-- Contenu principal -->
       <div class="lg:col-span-2 space-y-8">
+        
+        <!-- Photo de profil -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">Photo de profil</h2>
+            <p class="text-sm text-gray-600 mt-1">Modifiez votre photo de profil</p>
+          </div>
+          
+          <div class="p-6">
+            <div class="flex items-center space-x-6">
+              <!-- Aperçu de l'avatar -->
+              <div class="flex-shrink-0">
+                <div class="w-20 h-20 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center">
+                  {#if avatarPreview}
+                    <img src={avatarPreview} alt="Aperçu de la photo de profil" class="w-full h-full object-cover" />
+                  {:else if user.avatar}
+                    <img src={user.avatar} alt="Photo de profil de {user.firstName} {user.lastName}" class="w-full h-full object-cover" />
+                  {:else}
+                    <div class="w-full h-full flex items-center justify-center text-gray-400 text-2xl font-medium">
+                      {user.firstName[0]}{user.lastName[0]}
+                    </div>
+                  {/if}
+                </div>
+              </div>
+              
+              <!-- Contrôles d'upload -->
+              <div class="flex-1">
+                <div class="space-y-4">
+                  <!-- Input file caché -->
+                  <input
+                    type="file"
+                    id="avatar-upload"
+                    accept="image/*"
+                    on:change={handleAvatarChange}
+                    class="hidden"
+                  />
+                  
+                  <!-- Boutons -->
+                  <div class="flex space-x-3">
+                    <label
+                      for="avatar-upload"
+                      class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#ea580c] cursor-pointer"
+                    >
+                      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      Choisir une photo
+                    </label>
+                    
+                    {#if avatarFile}
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        on:click={uploadAvatar}
+                        disabled={uploadingAvatar}
+                      >
+                        {uploadingAvatar ? 'Upload...' : 'Mettre à jour'}
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        on:click={removeAvatar}
+                      >
+                        Annuler
+                      </Button>
+                    {/if}
+                  </div>
+                  
+                  <!-- Informations -->
+                  <p class="text-xs text-gray-500">
+                    Formats acceptés : JPG, PNG, GIF. Taille maximale : 5MB.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         
         <!-- Informations du compte -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200">

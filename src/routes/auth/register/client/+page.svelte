@@ -8,6 +8,7 @@
   
   // État du formulaire
   let formState = createFormState();
+  let accountCreated = false;
   
   // Données du formulaire client
   let formData: RegisterFormData = {
@@ -43,7 +44,11 @@
         );
         
         if (success) {
-          MessageHelpers.showSuccess('Compte créé avec succès ! Redirection vers l\'accueil...', (msg) => formState.success = msg);
+          accountCreated = true;
+          // Redirection automatique après 1 seconde
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1000);
         }
       }
     );
@@ -78,26 +83,34 @@
   <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
     <div class="bg-white py-8 px-4 shadow-lg sm:rounded-2xl sm:px-10">
       
-      <!-- Messages -->
-      {#if formState.error}
-        <div class="mb-6 bg-red-50 border border-red-200 rounded-2xl p-4">
-          <div class="flex">
-            <span class="text-red-500 mr-2">⚠️</span>
-            <p class="text-sm text-red-800">{formState.error}</p>
+      {#if accountCreated}
+        <!-- Message de succès -->
+        <div class="text-center">
+          <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="text-3xl">✅</span>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-2">Compte créé avec succès !</h3>
+          <p class="text-gray-600 mb-4">Bienvenue dans la communauté KPSULL</p>
+          <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+            <div class="flex items-center justify-center">
+              <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+              <p class="text-sm text-blue-800">Redirection vers l'accueil...</p>
+            </div>
           </div>
         </div>
-      {/if}
-      
-      {#if formState.success}
-        <div class="mb-6 bg-green-50 border border-green-200 rounded-2xl p-4">
-          <div class="flex">
-            <span class="text-green-500 mr-2">✅</span>
-            <p class="text-sm text-green-800">{formState.success}</p>
+      {:else}
+        <!-- Messages d'erreur -->
+        {#if formState.error}
+          <div class="mb-6 bg-red-50 border border-red-200 rounded-2xl p-4">
+            <div class="flex">
+              <span class="text-red-500 mr-2">⚠️</span>
+              <p class="text-sm text-red-800">{formState.error}</p>
+            </div>
           </div>
-        </div>
-      {/if}
-      
-      <form class="space-y-6" on:submit|preventDefault={handleSubmit}>
+        {/if}
+        
+        <!-- Formulaire -->
+        <form class="space-y-6" on:submit|preventDefault={handleSubmit}>
         
         <!-- Nom et prénom -->
         <div class="grid grid-cols-2 gap-4">
@@ -204,22 +217,23 @@
             Créer mon compte client
           {/if}
         </Button>
-      </form>
-      
-      <!-- Liens -->
-      <div class="mt-6 space-y-3 text-center text-sm">
-        <div>
-          <a href="/auth/register" class="text-[#ea580c] hover:text-[#dc2626] transition-colors">
-            ← Choisir un autre type de compte
-          </a>
+        </form>
+        
+        <!-- Liens -->
+        <div class="mt-6 space-y-3 text-center text-sm">
+          <div>
+            <a href="/auth/register" class="text-[#ea580c] hover:text-[#dc2626] transition-colors">
+              ← Choisir un autre type de compte
+            </a>
+          </div>
+          <div>
+            Déjà un compte ? 
+            <a href="/auth" class="text-[#ea580c] hover:text-[#dc2626] transition-colors">
+              Se connecter
+            </a>
+          </div>
         </div>
-        <div>
-          Déjà un compte ? 
-          <a href="/auth" class="text-[#ea580c] hover:text-[#dc2626] transition-colors">
-            Se connecter
-          </a>
-        </div>
-      </div>
+      {/if}
     </div>
   </div>
 </div>

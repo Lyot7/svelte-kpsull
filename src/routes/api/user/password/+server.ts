@@ -4,7 +4,7 @@ import { db } from '$lib/server/db';
 import { user } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { auth } from '$lib/server/auth';
-import { Argon2id } from 'oslo/password';
+import bcrypt from 'bcryptjs';
 
 // POST /api/user/password - Mettre à jour le mot de passe de l'utilisateur connecté
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -45,17 +45,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     
     // Vérifier le mot de passe actuel
-    const isPasswordValid = await new Argon2id().verify(
-      userWithPassword[0].hashedPassword, 
-      currentPassword
-    );
+    const isPasswordValid = await bcrypt.compare(currentPassword, userWithPassword[0].hashedPassword);
     
     if (!isPasswordValid) {
       return json({ error: 'Mot de passe actuel incorrect' }, { status: 400 });
     }
     
     // Hasher le nouveau mot de passe
-    const hashedPassword = await new Argon2id().hash(newPassword);
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
     
     // Mettre à jour le mot de passe
     await db.update(user)

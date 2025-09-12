@@ -4,6 +4,7 @@
   import { cartStore } from '$ui/stores/cartStore';
   import Button from './Button.svelte';
   import { env } from '$env/dynamic/public';
+  import { getDomain } from '$lib/utils/domain';
 
   export let user: any;
   export let onSuccess: () => void = () => {};
@@ -121,7 +122,7 @@
       const { error } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${env.PUBLIC_DOMAIN}/orders?payment=success`,
+          return_url: `${getDomain()}/orders?payment=success`,
         },
       });
 

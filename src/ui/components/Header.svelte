@@ -7,6 +7,24 @@
   import { onMount } from 'svelte';
   import { cartStore } from '../stores/cartStore';
   
+  // État pour les données utilisateur mises à jour
+  let userData: typeof user = null;
+  
+  // Mettre à jour les données utilisateur quand elles changent
+  $: userData = user;
+  
+  // Fonction pour mettre à jour les données utilisateur
+  async function refreshUserData() {
+    try {
+      const response = await fetch('/api/user/profile');
+      if (response.ok) {
+        userData = await response.json();
+      }
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour des données utilisateur:', error);
+    }
+  }
+  
   // Références pour les menus
   let accountButtonRef: HTMLElement;
   let mobileMenuButtonRef: HTMLElement;
@@ -24,6 +42,7 @@
     firstName: string;
     lastName: string;
     role: 'client' | 'creator';
+    avatar?: string;
     isEmailVerified?: boolean;
     phone?: string;
     createdAt?: Date;
@@ -53,6 +72,9 @@
       setTimeout(() => {
         cartStore.transferToUser();
       }, 100);
+      
+      // Rafraîchir les données utilisateur
+      refreshUserData();
     }
     
     // S'abonner aux changements du panier
@@ -254,10 +276,21 @@
                 on:click={toggleAccountMenu}
                 aria-label="Menu utilisateur"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1 text-gray-700 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <span class="text-sm font-medium pointer-events-none">{user.firstName}</span>
+                <!-- Avatar utilisateur -->
+                <div class="w-5 h-5 rounded-full overflow-hidden flex-shrink-0 mr-1">
+                  {#if userData?.avatar}
+                    <img 
+                      src={userData.avatar} 
+                      alt="Avatar de {userData?.firstName} {userData?.lastName}"
+                      class="w-full h-full object-cover"
+                    />
+                  {:else}
+                    <div class="w-full h-full flex items-center justify-center text-white text-xs font-medium bg-gradient-to-br from-[#ea580c] to-orange-600">
+                      {userData?.firstName?.[0]}{userData?.lastName?.[0]}
+                    </div>
+                  {/if}
+                </div>
+                <span class="text-sm font-medium pointer-events-none">{userData?.firstName}</span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
@@ -274,16 +307,26 @@
               >
               <!-- En-tête du menu -->
               <div class="px-4 py-2 border-b border-gray-100">
-                <p class="font-medium text-gray-900">{user.firstName} {user.lastName}</p>
-                <p class="text-xs text-gray-500">{user.email}</p>
+                <p class="font-medium text-gray-900">{userData?.firstName} {userData?.lastName}</p>
+                <p class="text-xs text-gray-500">{userData?.email}</p>
               </div>
               
               <!-- Options du menu selon le rôle -->
-              {#if user.role === 'client'}
+              {#if userData?.role === 'client'}
                 <a href="/account" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
+                  <div class="w-5 h-5 rounded-full overflow-hidden flex-shrink-0 mr-3">
+                    {#if userData?.avatar}
+                      <img 
+                        src={userData.avatar} 
+                        alt="Avatar de {userData?.firstName} {userData?.lastName}"
+                        class="w-full h-full object-cover"
+                      />
+                    {:else}
+                      <div class="w-full h-full flex items-center justify-center text-white text-xs font-medium bg-gradient-to-br from-[#ea580c] to-orange-600">
+                        {userData?.firstName?.[0]}{userData?.lastName?.[0]}
+                      </div>
+                    {/if}
+                  </div>
                   <span>Modifier mon compte</span>
                 </a>
                 <a href="/orders" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors">
@@ -296,9 +339,19 @@
               {:else if user.role === 'creator'}
                 
                 <a href="/creator/account" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
+                  <div class="w-5 h-5 rounded-full overflow-hidden flex-shrink-0 mr-3">
+                    {#if userData?.avatar}
+                      <img 
+                        src={userData.avatar} 
+                        alt="Avatar de {userData?.firstName} {userData?.lastName}"
+                        class="w-full h-full object-cover"
+                      />
+                    {:else}
+                      <div class="w-full h-full flex items-center justify-center text-white text-xs font-medium bg-gradient-to-br from-[#ea580c] to-orange-600">
+                        {userData?.firstName?.[0]}{userData?.lastName?.[0]}
+                      </div>
+                    {/if}
+                  </div>
                   <span>Modifier mon compte</span>
                 </a>
                 <a href="/creator/subscription" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors">
@@ -409,9 +462,19 @@
               <!-- Options selon le rôle -->
             {#if user.role === 'client'}
                 <a href="/account" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors rounded-xl">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
+                  <div class="w-5 h-5 rounded-full overflow-hidden flex-shrink-0 mr-3">
+                    {#if userData?.avatar}
+                      <img 
+                        src={userData.avatar} 
+                        alt="Avatar de {userData?.firstName} {userData?.lastName}"
+                        class="w-full h-full object-cover"
+                      />
+                    {:else}
+                      <div class="w-full h-full flex items-center justify-center text-white text-xs font-medium bg-gradient-to-br from-[#ea580c] to-orange-600">
+                        {userData?.firstName?.[0]}{userData?.lastName?.[0]}
+                      </div>
+                    {/if}
+                  </div>
                   <span>Modifier mon compte</span>
                 </a>
                 <a href="/orders" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors rounded-xl">
@@ -452,9 +515,19 @@
                   {/if}
                 </a>
                 <a href="/creator/account" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors rounded-xl">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
+                  <div class="w-5 h-5 rounded-full overflow-hidden flex-shrink-0 mr-3">
+                    {#if userData?.avatar}
+                      <img 
+                        src={userData.avatar} 
+                        alt="Avatar de {userData?.firstName} {userData?.lastName}"
+                        class="w-full h-full object-cover"
+                      />
+                    {:else}
+                      <div class="w-full h-full flex items-center justify-center text-white text-xs font-medium bg-gradient-to-br from-[#ea580c] to-orange-600">
+                        {userData?.firstName?.[0]}{userData?.lastName?.[0]}
+                      </div>
+                    {/if}
+                  </div>
                   <span>Modifier mon compte</span>
                 </a>
                 <a href="/creator/subscription" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors rounded-xl">

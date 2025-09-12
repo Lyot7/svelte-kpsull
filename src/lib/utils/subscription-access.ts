@@ -24,42 +24,14 @@ export interface CreatorAccess {
 export async function checkCreatorSubscription(userId: string): Promise<CreatorAccess> {
   try {
     // Récupérer l'abonnement actuel du créateur
-    const activeSubscription = await db
+    const userSubscription = await db
       .select()
       .from(subscriptionTable)
-      .where(
-        and(
-          eq(subscriptionTable.userId, userId),
-          eq(subscriptionTable.status, 'active'),
-          gte(subscriptionTable.endDate, new Date()) // Pas encore expiré
-        )
-      )
+      .where(eq(subscriptionTable.userId, userId))
+      .orderBy(subscriptionTable.createdAt)
       .limit(1);
 
-    if (activeSubscription.length === 0) {
-      // Vérifier s'il y a un abonnement expiré ou annulé
-      const expiredSubscription = await db
-        .select()
-        .from(subscriptionTable)
-        .where(
-          and(
-            eq(subscriptionTable.userId, userId),
-            lte(subscriptionTable.endDate, new Date()) // Expiré
-          )
-        )
-        .orderBy(subscriptionTable.endDate)
-        .limit(1);
-
-      if (expiredSubscription.length > 0) {
-        return {
-          canCreateProducts: false,
-          canPublishProducts: false,
-          subscriptionStatus: 'expired',
-          subscriptionEndDate: expiredSubscription[0].endDate,
-          reason: 'Votre abonnement a expiré. Renouvelez-le pour continuer à publier des produits.'
-        };
-      }
-
+    if (userSubscription.length === 0) {
       return {
         canCreateProducts: false,
         canPublishProducts: false,
@@ -68,13 +40,37 @@ export async function checkCreatorSubscription(userId: string): Promise<CreatorA
       };
     }
 
-    const userSubscription = activeSubscription[0];
+    const subscription = userSubscription[0];
+    const now = new Date();
+    const endDate = new Date(subscription.endDate);
     
+    // Vérifier si l'abonnement est expiré
+    if (now > endDate) {
+      return {
+        canCreateProducts: false,
+        canPublishProducts: false,
+        subscriptionStatus: 'expired',
+        subscriptionEndDate: subscription.endDate,
+        reason: 'Votre abonnement a expiré. Renouvelez-le pour continuer à publier des produits.'
+      };
+    }
+    
+    // Vérifier si l'abonnement est actif (pas annulé ou inactif)
+    if (!subscription.isActive) {
+      return {
+        canCreateProducts: false,
+        canPublishProducts: false,
+        subscriptionStatus: 'none',
+        reason: 'Votre abonnement n\'est pas actif.'
+      };
+    }
+    
+    // L'abonnement est actif et valide
     return {
       canCreateProducts: true,
       canPublishProducts: true,
-      subscriptionStatus: 'active',
-      subscriptionEndDate: userSubscription.endDate
+      subscriptionStatus: subscription.isCancelled ? 'cancelled' : 'active',
+      subscriptionEndDate: subscription.endDate
     };
 
   } catch (error) {
@@ -131,7 +127,7 @@ export async function processExpiredSubscriptions(): Promise<void> {
       .from(subscriptionTable)
       .where(
         and(
-          eq(subscriptionTable.status, 'active'),
+          eq(subscriptionTable.isActive, true),
           lte(subscriptionTable.endDate, new Date())
         )
       );
@@ -142,11 +138,11 @@ export async function processExpiredSubscriptions(): Promise<void> {
     for (const expiredSub of expiredSubscriptions) {
       await deactivateExpiredCreatorProducts(expiredSub.userId);
       
-      // Marquer l'abonnement comme expiré
+      // Marquer l'abonnement comme inactif
       await db
         .update(subscriptionTable)
         .set({ 
-          status: 'expired',
+          isActive: false,
           updatedAt: new Date()
         })
         .where(eq(subscriptionTable.userId, expiredSub.userId));

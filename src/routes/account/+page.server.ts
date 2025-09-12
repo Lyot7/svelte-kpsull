@@ -21,7 +21,9 @@ export const load = (async ({ locals }) => {
       role: locals.user.role,
       isEmailVerified: locals.user.isEmailVerified,
       phone: 'phone' in locals.user ? (locals.user as { phone?: string }).phone || null : null,
-      createdAt: 'createdAt' in locals.user ? (locals.user as { createdAt?: Date }).createdAt || new Date() : new Date()
+      avatar: 'avatar' in locals.user ? (locals.user as { avatar?: string }).avatar || null : null,
+      createdAt: 'createdAt' in locals.user ? (locals.user as { createdAt?: Date }).createdAt || new Date() : new Date(),
+      updatedAt: 'updatedAt' in locals.user ? (locals.user as { updatedAt?: Date }).updatedAt || new Date() : new Date()
     }
   };
 }) satisfies PageServerLoad;

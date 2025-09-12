@@ -3,13 +3,12 @@
  * Centralise la logique commune des formulaires
  */
 
-import { goto } from '$app/navigation';
 import { invalidateAll } from '$app/navigation';
 import { cartStore } from '../../ui/stores/cartStore';
 import type { ValidationErrors } from './validation';
 
 // Types pour les réponses API
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success?: boolean;
   error?: string;
   message?: string;
@@ -63,7 +62,7 @@ export async function handleApiResponse<T>(
       }
       return { success: false, error: errorMessage };
     }
-  } catch (error) {
+  } catch {
     const errorMessage = 'Erreur de connexion au serveur';
     if (onError) {
       onError(errorMessage);
@@ -89,7 +88,7 @@ export async function apiRequest<T>(
     });
     
     return await handleApiResponse(response, onSuccess, onError);
-  } catch (error) {
+  } catch {
     const errorMessage = 'Erreur de connexion au serveur';
     if (onError) {
       onError(errorMessage);
@@ -125,9 +124,10 @@ export class AuthHelpers {
         
         // Redirection selon le rôle
         if (data.user?.role === 'creator') {
-          await goto('/creator/dashboard');
+          window.location.href = '/creator/dashboard';
         } else {
-          await goto('/');
+          // Redirection immédiate vers l'accueil
+          window.location.href = '/';
         }
       },
       onError
@@ -137,7 +137,16 @@ export class AuthHelpers {
   }
 
   static async handleRegister(
-    userData: any,
+    userData: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      password: string;
+      confirmPassword: string;
+      phone?: string;
+      role: string;
+      acceptTerms: boolean;
+    },
     onError?: (error: string) => void
   ): Promise<boolean> {
     const result = await apiRequest<ApiResponse>(
@@ -146,7 +155,7 @@ export class AuthHelpers {
         method: 'POST',
         body: JSON.stringify(userData)
       },
-      async (data) => {
+      async () => {
         // Transférer le panier local vers l'utilisateur connecté
         try {
           await cartStore.transferToUser();
@@ -159,10 +168,11 @@ export class AuthHelpers {
         await invalidateAll();
         
         // Redirection selon le rôle
-        if (data.user?.role === 'creator') {
-          await goto('/creator/dashboard');
+        if (userData.role === 'creator') {
+          window.location.href = '/creator/dashboard';
         } else {
-          await goto('/');
+          // Redirection immédiate vers l'accueil
+          window.location.href = '/';
         }
       },
       onError

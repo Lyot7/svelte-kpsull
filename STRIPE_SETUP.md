@@ -1,136 +1,106 @@
-# 🚀 Guide de configuration Stripe pour KPSULL
+# Configuration Stripe pour KPSULL
 
-## 📋 **Étapes de configuration**
+Ce guide explique comment configurer Stripe pour les paiements d'abonnement créateur.
 
-### **1. Créer un compte Stripe**
-
-1. Allez sur [stripe.com](https://stripe.com)
-2. Créez un compte développeur
-3. Activez le mode test (vous verrez "Test mode" en haut à droite)
-
-### **2. Récupérer les clés API**
-
-1. Dans le dashboard Stripe, allez dans **Développeurs > Clés API**
-2. Copiez les clés suivantes :
-   - **Clé publique** (commence par `pk_test_...`)
-   - **Clé secrète** (commence par `sk_test_...`)
-
-### **3. Configurer les variables d'environnement**
-
-Créez un fichier `.env` à la racine du projet :
+## 1. Installation de Stripe CLI
 
 ```bash
-# Configuration Stripe
-STRIPE_PUBLIC_KEY="pk_test_..."
-STRIPE_SECRET_KEY="sk_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..." # Voir section webhooks
-PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..." # Même valeur que STRIPE_PUBLIC_KEY
+# macOS
+brew install stripe/stripe-cli/stripe
 
-# Autres variables...
-DATABASE_URL="postgresql://root:mysecretpassword@localhost:5432/local"
-# ... etc
+# Ou télécharger depuis https://stripe.com/docs/stripe-cli
 ```
 
-### **4. Configurer les webhooks**
+## 2. Connexion à Stripe
 
-1. Dans Stripe Dashboard, allez dans **Développeurs > Webhooks**
-2. Cliquez sur **"Ajouter un endpoint"**
-3. URL : `http://localhost:5174/api/payments/webhook` (ou votre domaine)
-4. Sélectionnez ces événements :
-   - `payment_intent.succeeded`
-   - `payment_intent.payment_failed`
-5. Copiez le **Secret du webhook** (commence par `whsec_...`)
+```bash
+stripe login
+```
 
-### **5. Tester les paiements**
+## 3. Création des produits et prix
 
-#### **Cartes de test Stripe :**
+```bash
+# Exécuter le script de création des produits
+node scripts/create-stripe-products.js
+```
+
+Cela créera :
+- Un produit "KPSULL Creator Subscription"
+- Un prix mensuel de 100€
+- Un prix annuel de 1000€
+
+## 4. Configuration des variables d'environnement
+
+Ajoutez les variables suivantes à votre fichier `.env` :
+
+```env
+# Clés Stripe (récupérées depuis le dashboard Stripe)
+STRIPE_PUBLIC_KEY="pk_test_..."
+STRIPE_SECRET_KEY="sk_test_..."
+PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+
+# Produits et prix (créés par le script)
+STRIPE_PRODUCT_ID="prod_..."
+STRIPE_MONTHLY_PRICE_ID="price_..."
+STRIPE_ANNUAL_PRICE_ID="price_..."
+```
+
+## 5. Configuration des webhooks
+
+### En développement local
+
+```bash
+# Lancer le tunnel webhook
+node scripts/setup-stripe-webhooks.js
+```
+
+Cela créera un tunnel vers `http://localhost:5173/api/webhooks/stripe` et vous donnera le `STRIPE_WEBHOOK_SECRET`.
+
+### En production
+
+1. Allez dans le dashboard Stripe > Webhooks
+2. Créez un nouveau webhook pointant vers `https://votre-domaine.com/api/webhooks/stripe`
+3. Sélectionnez ces événements :
+   - `checkout.session.completed`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_failed`
+4. Copiez le secret webhook dans `STRIPE_WEBHOOK_SECRET`
+
+## 6. Test du flux complet
+
+1. Démarrez le serveur : `pnpm dev`
+2. Lancez le tunnel webhook : `node scripts/setup-stripe-webhooks.js`
+3. Allez sur `/auth/register/creator`
+4. Remplissez le formulaire et choisissez un abonnement
+5. Vous serez redirigé vers Stripe Checkout
+6. Utilisez une carte de test : `4242 4242 4242 4242`
+7. Après le paiement, vous serez redirigé vers la page de succès
+
+## Cartes de test Stripe
 
 - **Succès** : `4242 4242 4242 4242`
 - **Échec** : `4000 0000 0000 0002`
 - **3D Secure** : `4000 0025 0000 3155`
 
-**Informations de test :**
-- Date d'expiration : n'importe quelle date future
-- CVC : n'importe quel code à 3 chiffres
-- Code postal : n'importe quel code postal
+## Événements webhook gérés
 
-### **6. Intégration dans l'application**
+- `checkout.session.completed` : Création de l'abonnement après paiement réussi
+- `customer.subscription.updated` : Mise à jour du statut de l'abonnement
+- `customer.subscription.deleted` : Annulation de l'abonnement
+- `invoice.payment_failed` : Échec de paiement
 
-Le composant `StripePayment.svelte` est déjà créé et prêt à être utilisé :
+## Dépannage
 
-```svelte
-<script>
-  import StripePayment from '$ui/components/StripePayment.svelte';
-  import { page } from '$app/stores';
-  
-  $: user = $page.data.user;
-</script>
+### Webhook non reçu
+- Vérifiez que le tunnel est actif
+- Vérifiez l'URL du webhook dans le dashboard Stripe
+- Vérifiez les logs du serveur
 
-<StripePayment 
-  {user}
-  onSuccess={() => {
-    // Rediriger vers la page de confirmation
-    window.location.href = '/orders?payment=success';
-  }}
-  onError={(error) => {
-    console.error('Erreur paiement:', error);
-    // Afficher un message d'erreur
-  }}
-/>
-```
+### Erreur de signature
+- Vérifiez que `STRIPE_WEBHOOK_SECRET` est correct
+- Redémarrez le tunnel webhook si nécessaire
 
-### **7. Structure des fichiers créés**
-
-```
-src/
-├── lib/
-│   ├── server/
-│   │   └── stripe.ts          # Configuration serveur Stripe
-│   └── client/
-│       └── stripe.ts          # Configuration client Stripe
-├── routes/
-│   └── api/
-│       └── payments/
-│           ├── create-payment-intent/
-│           │   └── +server.ts # Créer un intent de paiement
-│           └── webhook/
-│               └── +server.ts # Traiter les webhooks Stripe
-└── ui/
-    └── components/
-        └── StripePayment.svelte # Composant de paiement
-```
-
-### **8. Fonctionnalités implémentées**
-
-✅ **Paiements sécurisés** avec Stripe Elements  
-✅ **Commission KPSULL** de 5% automatiquement ajoutée  
-✅ **Webhooks** pour traiter les paiements réussis/échoués  
-✅ **Création automatique** des commandes en base de données  
-✅ **Vidage du panier** après paiement réussi  
-✅ **Interface utilisateur** moderne et responsive  
-
-### **9. Prochaines étapes**
-
-- [ ] Ajouter la gestion des adresses de livraison
-- [ ] Implémenter les abonnements créateurs
-- [ ] Ajouter la gestion des remboursements
-- [ ] Configurer Stripe en mode production
-- [ ] Ajouter des tests automatisés
-
-### **10. Sécurité**
-
-⚠️ **Important :**
-- Ne jamais exposer la clé secrète côté client
-- Toujours vérifier les webhooks avec la signature
-- Utiliser HTTPS en production
-- Valider tous les montants côté serveur
-
-### **11. Support**
-
-- [Documentation Stripe](https://stripe.com/docs)
-- [Stripe Elements](https://stripe.com/docs/stripe-js)
-- [Webhooks Stripe](https://stripe.com/docs/webhooks)
-
----
-
-🎉 **Votre système de paiement Stripe est maintenant configuré !**
+### Produit non trouvé
+- Vérifiez que les `price_id` sont corrects
+- Relancez le script de création des produits
